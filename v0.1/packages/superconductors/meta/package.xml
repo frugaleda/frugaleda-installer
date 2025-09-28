@@ -1,0 +1,16 @@
+<Package>
+    <Name>superconductors</Name>
+    <DisplayName>Superconductors library</DisplayName>
+    <Description>Installs the library of superconductor components for LibrePCB.</Description>
+    <Version>0.1</Version>
+    <ReleaseDate>2025-07-31</ReleaseDate>
+    <Default>true</Default>
+    <Script>installscript.qs</Script>
+	<SortingPriority>80</SortingPriority>
+    <UserInterfaces>
+        <UserInterface>InstallationSummaryPage.ui</UserInterface>
+    </UserInterfaces>
+	<Licenses>
+        <License name="Superconductors library license" file="license-superconductor-library.txt" />
+    </Licenses>
+</Package>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Installer>
+    <Name>FrugalEDA</Name>
+    <Version>0.1</Version>
+    <Title>FrugalEDA Installer</Title>
+    <Publisher>SEFIRA</Publisher>
+    <StartMenuDir>FrugalEDA</StartMenuDir>
+    <TargetDir>@ApplicationsDir@/FrugalEDA</TargetDir>
+    <StyleSheet>style.qss</StyleSheet>
+	<WizardStyle>Modern</WizardStyle>
+	<Logo>frugal-eda-logo.png</Logo>
+	<Background>background.png</Background>
+    <ControlScript>controller.qs</ControlScript>
+    <SupportsModify>false</SupportsModify>
+    <CreateLocalRepository>false</CreateLocalRepository>
+    <WizardDefaultWidth>850</WizardDefaultWidth>
+    <WizardDefaultHeight>600</WizardDefaultHeight>
+</Installer>

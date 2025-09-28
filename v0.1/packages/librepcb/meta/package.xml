@@ -1,0 +1,13 @@
+<Package>
+    <Name>librepcb</Name>
+    <DisplayName>LibrePCB</DisplayName>
+    <Description>Installs LibrePCB.</Description>
+    <Version>1.3.0</Version>
+    <ReleaseDate>2025-03-24</ReleaseDate>
+    <Licenses>
+		<License name="LibrePCB License" file="license-librePCB.txt"/>
+    </Licenses>
+    <Default>true</Default>
+    <Script>installscript.qs</Script>
+    <SortingPriority>90</SortingPriority>
+</Package>

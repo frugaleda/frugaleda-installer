@@ -1,0 +1,22 @@
+# ------------------------------
+# Git LFS configuration
+# ------------------------------
+
+# macOS app main executables (binaries)
+**/*.app/Contents/MacOS/* filter=lfs diff=lfs merge=lfs -text
+
+# Large resource files inside macOS apps (e.g., installer data, assets)
+**/*.app/Contents/Resources/*.dat filter=lfs diff=lfs merge=lfs -text
+
+# large dmg folders
+**/*.dmg filter=lfs diff=lfs merge=lfs -text
+
+# Windows installer binaries
+*.exe filter=lfs diff=lfs merge=lfs -text
+
+# Large PDFs (documentation, guides, etc.)
+*.pdf filter=lfs diff=lfs merge=lfs -text
+
+# ------------------------------
+# End of Git LFS rules
+# ------------------------------
