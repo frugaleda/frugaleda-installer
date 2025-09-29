@@ -15,8 +15,9 @@ Next releases will propose installers for Linux distributions as well.
 
 The FrugalEDA installers make use of the *QtInstallerFramework*. To fabricate an installer for your own machine, proceed as follows:
 
-1. install *QtInstallerFramework* from the [Qt website](https://www.qt.io). Once this is done you should see a *QtInstallerFramework* folder in the *Tools* folder of the *Qt* directory you chose upon installation, as shown below. 
-   <img src="./assets/binarycreater-folder.png" alt="binarycreater folder" style="zoom:40%;"/>
+1. install *QtInstallerFramework* from the [Qt website](https://www.qt.io). Once this is done you should see a *QtInstallerFramework* folder in the *Tools* folder of the *Qt* directory you chose upon installation, as shown below.
+
+   <img src="./assets/binarycreater-folder.png" alt="binarycreater folder" style="zoom:30%;"/>
 2. We will use the ***binarycreator*** executable to fabricate the installer. You must configure your system so that the path to the *bin* folder shown above is recognized. The version of *Qt* and *QtFrameworkInstaller* folder names may vary depending on your specific installation.
 3. Download from this repository the *v0.1* folder on the machine where you want to create the ***FrugalEDA*** installer. Only MacOSX and Windows platforms are available for v0.1 release, an installer for Linux will be available in upcoming releases.
 4. In this folder there are three empty folders where you need to place the executables that will be automatically installed when you run the installer after creation. You must zip the executables before placing them in their respective data folders. The three empty folders in *v0.1* folder are:
@@ -26,7 +27,8 @@ The FrugalEDA installers make use of the *QtInstallerFramework*. To fabricate an
 5. To ease things there are 3 folders named *binaries-for-Apple-intel-Sonoma*, *binaries-for-Apple-silicon-Sequoia* and *binaries-for-windows11* which already contain the zip executables for these three particular systems. They may work for newer versions of OS as well. If not, and also for other OS, you will need to download them from internet if available or compile and zip them yourself.
    The executable versions of ***LibrePCB*** are available [here](https://librepcb.org/download). The source code of ***L2SPICE*** is available [here](https://gitlab.com/frugaleda/L2SPICE). You can compile it with Qt. Finally the sources and binaries of ***QtGrace*** are on this [website](https://sourceforge.net/projects/qtgrace/files/).
 6. For each of the three softwares, place the zipped content of the data folder corresponding to the OS of your machine inside the corresponding empty data folder of the *v0.1* folder. Once done, you should see something like this (done on MacOSX14.7.6 Sonoma, Intel processor):
-   <img src="./assets/installer-folder.png" alt="installer folder" style="zoom:40%;"/>
+
+   <img src="./assets/installer-folder.png" alt="installer folder" style="zoom:30%;"/>
 7. Create the installer with this command:
    1. on MacOSX with *Terminal* window from within the *v0.1* folder: `binarycreator --config config/config.xml --packages packages --verbose mac-sonoma-intelx86_64-frugalEDA-v0.1.app` with Intel processor, or:
       `binarycreator --config config/config.xml --packages packages --verbose mac-sequioa-arm64-frugalEDA-v0.1.app`  with silicon processor (M1, M2, ...)
