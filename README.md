@@ -39,7 +39,7 @@ The FrugalEDA installers make use of the *QtInstallerFramework*. To fabricate an
 
 ## License
 
-L2Spice is released under the [MIT](https://www.mit.edu/~amini/LICENSE.md) license.
+The FrugalEDA installer is released under the [MIT](https://www.mit.edu/~amini/LICENSE.md) license.
 
 ## Acknowledgments
 
