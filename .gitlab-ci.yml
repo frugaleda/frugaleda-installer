@@ -1,0 +1,64 @@
+stages:
+ # - upload
+  - release
+
+# Job to upload files in the Package Registry
+# upload_artifacts:
+#   stage: upload
+#   image: curlimages/curl:latest
+#   script:
+#     - echo "Upload .zip files in the Package Registry"
+#     # Upload of each .zip file
+#     - |
+#       for file in releases/*.zip; do
+#         filename=$(basename "$file")
+#         echo "Upload de $filename..."
+#         curl --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+#              --upload-file "$file" \
+#              "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/executables/${CI_COMMIT_TAG}/$filename"
+#       done
+#   rules:
+#     - if: $CI_COMMIT_TAG  # is only executed on a tag
+#   artifacts:
+#     paths:
+#       - releases/*.zip
+#     expire_in: 1 week
+
+# Job to create the release with links towards zip files
+# NOTE: Source code (zip and tar.gz) is AUTOMATICALLY added by GitLab
+create_release:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+#  needs:
+#    - job: upload_artifacts
+  script:
+    - echo "Creating release $CI_COMMIT_TAG"
+  release:
+    tag_name: '$CI_COMMIT_TAG'
+    name: 'L2SPICE $CI_COMMIT_TAG'
+    description: 'Release of FrugalEDA version $CI_COMMIT_TAG. Download the documentation and the executables above for your platform. Source code is included in the archives.'  
+
+    assets:
+      links:
+        # ========================================
+        # Executables (.zip)
+        # ========================================  
+        - name: '🍎 FrugalEDA macosx sequoia 15.6 arm v0.1'
+          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/executables/${CI_COMMIT_TAG}/FrugalEDA-macosx-sequoia-15.6-arm-v0.1.zip'
+          link_type: 'package'
+
+        - name: '🍎 FrugalEDA macosx sonoma 14.x intel v0.1'
+          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/executables/${CI_COMMIT_TAG}/FrugalEDA-macosx-sonoma-14.x-intel-v0.1.zip'
+          link_type: 'package'
+
+        - name: '🪟 FrugalEDA windows11 v0.1'
+          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/executables/${CI_COMMIT_TAG}/FrugalEDA-windows11-v0.1.zip'
+          link_type: 'package'        
+        
+        - name: '📖 Getting started FrugalEDA v0.1'
+          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/documentation/${CI_COMMIT_TAG}/Getting-started-FrugalEDA-v0.1.zip'
+          link_type: 'other'        
+        
+  rules:
+    - if: $CI_COMMIT_TAG  # Runs only on a tag
+  
