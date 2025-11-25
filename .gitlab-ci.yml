@@ -36,7 +36,7 @@ create_release:
   release:
     tag_name: '$CI_COMMIT_TAG'
     name: 'L2SPICE $CI_COMMIT_TAG'
-    description: 'Release of FrugalEDA version $CI_COMMIT_TAG. Download the documentation and the executables above for your platform. Source code is included in the archives.'  
+    description: 'Release of FrugalEDA installers version $CI_COMMIT_TAG. Download the documentation and the executables above for your platform. Source code is included in the archives.'  
 
     assets:
       links:
