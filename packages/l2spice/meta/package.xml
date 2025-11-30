@@ -3,7 +3,7 @@
     <DisplayName>L2SPICE</DisplayName>
     <Description>Installs L2SPICE for netlist conversion between LibrePCB format and SPICE format used by JSIM_N and JoSIM.</Description>
     <Version>1.0.0</Version>
-    <ReleaseDate>2025-08-03</ReleaseDate>
+    <ReleaseDate>2025-11-27</ReleaseDate>
     <Default>true</Default>
     <Script>installscript.qs</Script>
 	<SortingPriority>70</SortingPriority>

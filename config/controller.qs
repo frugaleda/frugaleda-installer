@@ -206,7 +206,8 @@ Controller.prototype.FinishedPageCallback = function() {
                         "<a href='https://ngi.eu'>Next Generation Internet</a> programme, under the aegis of " +
                         "<a href='https://commission.europa.eu/about-european-commission/departments-and-executive-agencies/communications-networks-content-and-technology_en'>DG Communications Networks, Content and Technology</a> under grant " +
                         "agreement No <a href='https://cordis.europa.eu/project/id/101092990'>101092990</a>.</p>";
-            message += "<p><b>Copyright (C) 2025 SEFIRA.</b></p>";    
+            message += "<p><b>Copyright (C) 2025 FrugalEDA developers.</b></p>";    
+            message += "<p><b>The FrugalEDA folder is directly accessible from the link below:</b></p>";    
         }                    
         
         message += "</body></html>"; 
