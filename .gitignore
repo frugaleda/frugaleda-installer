@@ -75,6 +75,12 @@ CMakeLists.txt.user*
 #Build
 build/
 
+# Folders with "binaries" in the name (root directory only)
+#/*binaries*/
+
+# Ignore archives of binaries for installers
+archives/
+
 # Ignore binary files of releases
 #*.zip
 *.exe
@@ -82,9 +88,6 @@ build/
 *.dmg
 releases/
 dist/
-
-# Folders with "binaries" in the name (root directory only)
-#/*binaries*/
 
 #Packages
 packages/l2spice/data
