@@ -51,7 +51,7 @@ variables:
   LIBREPCB_DATA_VERSION:   "2"          # <workspace>/data/.librepcb-data format written when creating a workspace
   LIBREPCB_SOURCE:         "upstream"
   LIBREPCB_UPSTREAM_URL:   "https://download.librepcb.org/releases"
-  LIBREPCB_MIRROR_PROJECT: "frugaleda%2Ffrugaleda-installer-gitlab-try"
+  LIBREPCB_MIRROR_PROJECT: "frugaleda%2Ffrugaleda-installer"
   LIBREPCB_MIRROR_PACKAGE: "librepcb-mirror"
   # linux-aarch64 has no official binary: built from source by
   # build:librepcb:linux-arm64 (ci/scripts/build-librepcb-arm64.sh), on CentOS
