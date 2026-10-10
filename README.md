@@ -146,6 +146,13 @@ After editing the *Getting started* guide (`readme/README.md`, `readme/readme.cs
 
 `X.Y.Z` must match `<Version>` in `config/config.xml`. A tag is a frozen pointer: after changing a CI file, delete and recreate the test tag on the new commit.
 
+The Linux arm64 installers do not build LibrePCB: they download the linux-aarch64 bundle from this project's package registry (`librepcb-mirror/<LibrePCB version>/`). Each GitLab project has its own registry, so in a new project, or after changing `LIBREPCB_VERSION` in `ci/components.yml`, publish the bundle first:
+
+1. Tag `vX.Y.Z-librepcb-arm64` on the release commit, push it, and wait for its pipeline to pass (about 3 h: build, then tests on Ubuntu 24.04 and CentOS Stream 9).
+2. Tag `vX.Y.Z-release` on the same commit, then push it.
+
+If a `-release` pipeline fails on the arm64 jobs because the bundle is missing (`download failed: …/librepcb-mirror/…-linux-aarch64.tar.gz`), run step 1, then retry the 2 failed jobs: the release job runs once they pass.
+
 ### Repository layout
 
 | Path | Content |
