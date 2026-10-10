@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Getting started with FrugalEDA</title>
+  <style>
+
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+  <style type="text/css">
+:root {
+--text: #1A202C;
+--muted: #4A5568;
+--link: #1E4E8C;
+--rule: #CBD5E0;
+--code-bg: #EDF2F7;
+--head-bg: #E8F5EC;
+--accent: #2F855A;
+--page: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+:root {
+--text: #E2E8F0;
+--muted: #A0AEC0;
+--link: #90CDF4;
+--rule: #4A5568;
+--code-bg: #2D3748;
+--head-bg: #22543D;
+--accent: #68D391;
+--page: #1A202C;
+}
+img { background: #FFFFFF; border-radius: 6px; }
+}
+html { background: var(--page); }
+body {
+max-width: 980px;
+margin: 0 auto;
+padding: 24px 16px 48px;
+font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 16px;
+line-height: 1.55;
+color: var(--text);
+background: var(--page);
+}
+h1 { font-size: 30px; margin: 8px 0 12px; }
+h2 { font-size: 22px; margin: 36px 0 10px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
+a { color: var(--link); }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 28px 0; }
+img { max-width: 100%; height: auto; display: block; margin: 12px auto; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 15px; }
+th, td { border: 1px solid var(--rule); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--head-bg); }
+code, pre { font-family: Menlo, "DejaVu Sans Mono", Consolas, monospace; font-size: 14px; }
+code { background: var(--code-bg); padding: 1px 4px; border-radius: 3px; }
+pre { background: var(--code-bg); padding: 10px 14px; border-radius: 6px; overflow-x: auto; }
+pre code { padding: 0; background: none; }
+blockquote { margin: 12px 0; padding: 6px 14px; border-left: 4px solid var(--accent); color: var(--muted); }
+header#title-block-header { display: none; }
+</style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Getting started with FrugalEDA</h1>
+</header>
+<h1 id="getting-started-with-frugaleda">Getting started with
+FrugalEDA</h1>
+<p>FrugalEDA is installed. This folder contains the whole suite for
+designing and simulating superconducting electronic circuits. This page
+tells you where everything is and how to run your first simulation.</p>
+<p>Full documentation: <a href="https://frugaleda.gitlab.io">https://frugaleda.gitlab.io</a></p>
+<hr />
+<h2 id="1-the-design-flow">1. The design flow</h2>
+<p><img role="img" aria-label="FrugalEDA design flow" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPCEtLQogIEZydWdhbEVEQSDigJQgZGVzaWduIGZsb3cgKHNob3duIGluIHRoZSBSRUFETUUgaW5zdGFsbGVkIGluIHRoZSBGcnVnYWxFREEgZm9sZGVyKQogIFNhbWUgbGF5b3V0IGNvbnZlbnRpb25zLCBjb2xvdXJzIGFuZCBmb250cyBhcyBmcnVnYWxlZGEtYnVpbGQtY2hhaW4uc3ZnLgogIFJlbmRlcmVkIHRvIFBORyB3aXRoOiByc3ZnLWNvbnZlcnQgLXcgMTM2MCBmcnVnYWxlZGEtZGVzaWduLWZsb3cuc3ZnIC1vIGZydWdhbGVkYS1kZXNpZ24tZmxvdy5wbmcKICBDb3B5cmlnaHQgKEMpIDIwMjUtMjAyNiBTRUZJUkEuCi0tPgo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjEzNjAiIGhlaWdodD0iNjEwIiB2aWV3Qm94PSIwIDAgMTM2MCA2MTAiPgogIDxkZWZzPgogICAgPG1hcmtlciBpZD0iYXJyIiB2aWV3Qm94PSIwIDAgMTAgMTAiIHJlZlg9IjkuNSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjciIG1hcmtlckhlaWdodD0iNyIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPgogICAgICA8cGF0aCBkPSJNMCwwIEwxMCw1IEwwLDEwIHoiIGZpbGw9IiMyRDM3NDgiLz4KICAgIDwvbWFya2VyPgogICAgPHN0eWxlPgogICAgICB0ZXh0IHsgZm9udC1mYW1pbHk6ICJIZWx2ZXRpY2EgTmV1ZSIsIEhlbHZldGljYSwgQXJpYWwsIHNhbnMtc2VyaWY7IGZpbGw6ICMxQTIwMkM7IH0KICAgICAgLnRpdGxlICB7IGZvbnQtc2l6ZTogMjZweDsgZm9udC13ZWlnaHQ6IDcwMDsgfQogICAgICAuc3ViICAgIHsgZm9udC1zaXplOiAxNC41cHg7IGZpbGw6ICM0QTU1Njg7IH0KICAgICAgLmNvbGggICB7IGZvbnQtc2l6ZTogMTMuNXB4OyBmb250LXdlaWdodDogNzAwOyBmaWxsOiAjNzE4MDk2OyBsZXR0ZXItc3BhY2luZzogMS4ycHg7IH0KICAgICAgLmJ0ICAgICB7IGZvbnQtc2l6ZTogMThweDsgZm9udC13ZWlnaHQ6IDcwMDsgfQogICAgICAuYnQyICAgIHsgZm9udC1zaXplOiAxNXB4OyBmb250LXdlaWdodDogNzAwOyB9CiAgICAgIC5ibCAgICAgeyBmb250LXNpemU6IDEzcHg7IGZpbGw6ICMyRDM3NDg7IH0KICAgICAgLm5vdGUgICB7IGZvbnQtc2l6ZTogMTIuNXB4OyBmb250LXN0eWxlOiBpdGFsaWM7IGZpbGw6ICM0QTU1Njg7IH0KICAgICAgLm1vbm8gICB7IGZvbnQtZmFtaWx5OiBNZW5sbywgIkRlamFWdSBTYW5zIE1vbm8iLCBDb25zb2xhcywgbW9ub3NwYWNlOyBmb250LXNpemU6IDEyLjVweDsgZmlsbDogIzJEMzc0ODsgfQogICAgICAuc2NyICAgIHsgZm9udC1mYW1pbHk6IE1lbmxvLCAiRGVqYVZ1IFNhbnMgTW9ubyIsIENvbnNvbGFzLCBtb25vc3BhY2U7IGZvbnQtc2l6ZTogMTNweDsgZm9udC13ZWlnaHQ6IDcwMDsgZmlsbDogIzFFNEU4QzsgfQogICAgICAud2lyZSAgIHsgZmlsbDogbm9uZTsgc3Ryb2tlOiAjMkQzNzQ4OyBzdHJva2Utd2lkdGg6IDEuNjsgfQogICAgICAuZGFzaCAgIHsgZmlsbDogbm9uZTsgc3Ryb2tlOiAjNzE4MDk2OyBzdHJva2Utd2lkdGg6IDEuNDsgc3Ryb2tlLWRhc2hhcnJheTogNSA0OyB9CiAgICAgIC5zcmMgICAgeyBmaWxsOiAjRURGMkY3OyBzdHJva2U6ICM0QTU1Njg7IHN0cm9rZS13aWR0aDogMS41OyB9CiAgICAgIC5leHQgICAgeyBmaWxsOiAjRjNFREY5OyBzdHJva2U6ICM2QjQ2QzE7IHN0cm9rZS13aWR0aDogMS41OyB9CiAgICAgIC5yZWcgICAgeyBmaWxsOiAjRkZGNkU1OyBzdHJva2U6ICNDMDU2MjE7IHN0cm9rZS13aWR0aDogMS41OyB9CiAgICAgIC5qb2IgICAgeyBmaWxsOiAjRThGNUVDOyBzdHJva2U6ICMyRjg1NUE7IHN0cm9rZS13aWR0aDogMS41OyB9CiAgICAgIC5wa2cgICAgeyBmaWxsOiAjRkZGRkZGOyBzdHJva2U6ICM2OEE2ODQ7IHN0cm9rZS13aWR0aDogMS4yOyB9CiAgICA8L3N0eWxlPgogIDwvZGVmcz4KCiAgPHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjEzNjAiIGhlaWdodD0iNjEwIiBmaWxsPSIjRkZGRkZGIi8+CgogIDwhLS0gPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0gVGl0bGUgLS0+CiAgPHRleHQgeD0iMjAiIHk9IjQ0IiBjbGFzcz0idGl0bGUiPkZydWdhbEVEQSDigJQgZGVzaWduIGZsb3c8L3RleHQ+CiAgPHRleHQgeD0iMjAiIHk9IjcwIiBjbGFzcz0ic3ViIj5Gcm9tIHNjaGVtYXRpYyB0byB2ZXJpZmllZCBjaXJjdWl0IMK3IGJveGVzIGFyZSBhcHBsaWNhdGlvbnMgYW5kIGZvbGRlcnMgwrcgYXJyb3dzIGFyZSB3aGF0IHRoZXkgZXhjaGFuZ2U8L3RleHQ+CgogIDwhLS0gPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0gQ29sdW1uIGhlYWRlcnMgLS0+CiAgPHRleHQgeD0iMTI1IiAgeT0iMTI4IiBjbGFzcz0iY29saCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+MSDCtyBEUkFXPC90ZXh0PgogIDx0ZXh0IHg9IjUzMCIgIHk9IjEyOCIgY2xhc3M9ImNvbGgiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjIgwrcgQ09OVkVSVCAmYW1wOyBBTkFMWVNFPC90ZXh0PgogIDx0ZXh0IHg9IjkyNSIgIHk9IjEyOCIgY2xhc3M9ImNvbGgiIHRleHQtYW5jaG9yPSJtaWRkbGUiPjMgwrcgU0lNVUxBVEU8L3RleHQ+CiAgPHRleHQgeD0iMTI1MCIgeT0iMTI4IiBjbGFzcz0iY29saCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+NCDCtyBWSUVXPC90ZXh0PgoKICA8IS0tID09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09IFdpcmVzIChkcmF3biBmaXJzdCwgYmxvY2tzIG9uIHRvcCkgLS0+CgogIDwhLS0gTGlicmVQQ0IgLT4gSk9JTlVTLUQgLyBMMlNQSUNFIC0tPgogIDxsaW5lIHgxPSIyMzAiIHkxPSIyMTUiIHgyPSIzOTgiIHkyPSIyMTUiIGNsYXNzPSJ3aXJlIiBtYXJrZXItZW5kPSJ1cmwoI2FycikiLz4KICA8dGV4dCB4PSIzMTUiIHk9IjIwNSIgY2xhc3M9InNjciIgdGV4dC1hbmNob3I9Im1pZGRsZSI+c2NoZW1hdGljPC90ZXh0PgogIDx0ZXh0IHg9IjMxNSIgeT0iMjM0IiBjbGFzcz0ibm90ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+TGlicmVQQ0IgcHJvamVjdDwvdGV4dD4KCiAgPCEtLSBKT0lOVVMtRCAvIEwyU1BJQ0UgLT4gTGlicmVQQ0IgLS0+CiAgPGxpbmUgeDE9IjQwMCIgeTE9IjI5NSIgeDI9IjIzMiIgeTI9IjI5NSIgY2xhc3M9IndpcmUiIG1hcmtlci1lbmQ9InVybCgjYXJyKSIvPgogIDx0ZXh0IHg9IjMxNSIgeT0iMzE4IiBjbGFzcz0ic2NyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5OZXcgU2NoZW1hdGlj4oCmPC90ZXh0PgogIDx0ZXh0IHg9IjMxNSIgeT0iMzM1IiBjbGFzcz0ic2NyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5iYWNrLWFubm90YXRpb248L3RleHQ+CgogIDwhLS0gSk9JTlVTLUQgLyBMMlNQSUNFIC0+IHNpbXVsYXRvcnMgLS0+CiAgPGxpbmUgeDE9IjY2MCIgeTE9IjIxNSIgeDI9IjgyOCIgeTI9IjIxNSIgY2xhc3M9IndpcmUiIG1hcmtlci1lbmQ9InVybCgjYXJyKSIvPgogIDx0ZXh0IHg9Ijc0NSIgeT0iMjA1IiBjbGFzcz0ic2NyIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5uZXRsaXN0ICguY2lyKTwvdGV4dD4KICA8dGV4dCB4PSI3NDUiIHk9IjIzNCIgY2xhc3M9Im5vdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnNpbXVsYXRvciBzZWxlY3RlZDwvdGV4dD4KCiAgPCEtLSBzaW11bGF0b3JzIC0+IEpPSU5VUy1EIC8gTDJTUElDRSAtLT4KICA8bGluZSB4MT0iODMwIiB5MT0iMjk1IiB4Mj0iNjYyIiB5Mj0iMjk1IiBjbGFzcz0id2lyZSIgbWFya2VyLWVuZD0idXJsKCNhcnIpIi8+CiAgPHRleHQgeD0iNzQ1IiB5PSIzMTgiIGNsYXNzPSJzY3IiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnJlc3VsdHM8L3RleHQ+CiAgPHRleHQgeD0iNzQ1IiB5PSIzMzUiIGNsYXNzPSJub3RlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5wbG90dGVkIGluIHRoZSBhcHA8L3RleHQ+CgogIDwhLS0gYW5hbHlzaXMgbG9vcCBKT0lOVVMtRCA8LT4gc2ltdWxhdG9ycyAtLT4KICA8cGF0aCBkPSJNNjAwLDM1MiBMNjAwLDM5NSBMOTI1LDM5NSBMOTI1LDMzMiIgY2xhc3M9IndpcmUiIG1hcmtlci1zdGFydD0idXJsKCNhcnIpIiBtYXJrZXItZW5kPSJ1cmwoI2FycikiLz4KICA8dGV4dCB4PSI3NjIiIHk9IjQxNiIgY2xhc3M9InNjciIgdGV4dC1hbmNob3I9Im1pZGRsZSI+bWFyZ2lucyDCtyB5aWVsZCDCtyBvcHRpbWlzYXRpb248L3RleHQ+CiAgPHRleHQgeD0iNzYyIiB5PSI0MzMiIGNsYXNzPSJub3RlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5KT0lOVVMtRDogbWFueSBydW5zIG9uIGNpcmN1aXQgdmFyaWFudHM8L3RleHQ+CgogIDwhLS0gc2ltdWxhdG9ycyAtPiBGcnVnYWxQbG90IC0tPgogIDxsaW5lIHgxPSIxMDIwIiB5MT0iMjUwIiB4Mj0iMTE1OCIgeTI9IjI1MCIgY2xhc3M9IndpcmUiIG1hcmtlci1lbmQ9InVybCgjYXJyKSIvPgogIDx0ZXh0IHg9IjEwOTAiIHk9IjI0MCIgY2xhc3M9InNjciIgdGV4dC1hbmNob3I9Im1pZGRsZSI+cmVzdWx0IGZpbGVzPC90ZXh0PgogIDx0ZXh0IHg9IjEwOTAiIHk9IjI2OSIgY2xhc3M9Im5vdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPmZyb20gdGhlIHdvcmtzcGFjZTwvdGV4dD4KCiAgPCEtLSBibG9ja3MgLT4gd29ya3NwYWNlcyAtLT4KICA8bGluZSB4MT0iMTI1IiB5MT0iMzMwIiB4Mj0iMTI1IiB5Mj0iNDc4IiBjbGFzcz0iZGFzaCIgbWFya2VyLWVuZD0idXJsKCNhcnIpIi8+CiAgPHRleHQgeD0iMTMzIiB5PSI0MTAiIGNsYXNzPSJub3RlIj5zYXZlcyBwcm9qZWN0czwvdGV4dD4KICA8bGluZSB4MT0iNTAwIiB5MT0iMzUwIiB4Mj0iNTAwIiB5Mj0iNDc4IiBjbGFzcz0iZGFzaCIgbWFya2VyLWVuZD0idXJsKCNhcnIpIi8+CiAgPHRleHQgeD0iNTA4IiB5PSI0NDAiIGNsYXNzPSJub3RlIj5zYXZlczwvdGV4dD4KCiAgPCEtLSA9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PSBCbG9ja3MgLS0+CgogIDwhLS0gTGlicmVQQ0IgKyBTdXBlckxpYnJlIC0tPgogIDxyZWN0IHg9IjIwIiB5PSIxNzAiIHdpZHRoPSIyMTAiIGhlaWdodD0iMTYwIiByeD0iOCIgY2xhc3M9ImV4dCIvPgogIDx0ZXh0IHg9IjEyNSIgeT0iMTk4IiBjbGFzcz0iYnQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkxpYnJlUENCPC90ZXh0PgogIDx0ZXh0IHg9IjEyNSIgeT0iMjE5IiBjbGFzcz0iYmwiIHRleHQtYW5jaG9yPSJtaWRkbGUiPnNjaGVtYXRpYyBlZGl0b3I8L3RleHQ+CiAgPHJlY3QgeD0iMzYiIHk9IjIzOCIgd2lkdGg9IjE3OCIgaGVpZ2h0PSI3NiIgcng9IjUiIGNsYXNzPSJwa2ciLz4KICA8dGV4dCB4PSIxMjUiIHk9IjI2MiIgY2xhc3M9ImJ0MiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+U3VwZXJMaWJyZTwvdGV4dD4KICA8dGV4dCB4PSIxMjUiIHk9IjI4MiIgY2xhc3M9ImJsIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5zdXBlcmNvbmR1Y3Rpbmc8L3RleHQ+CiAgPHRleHQgeD0iMTI1IiB5PSIzMDAiIGNsYXNzPSJibCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Y29tcG9uZW50cyAmYW1wOyBjb21tYW5kczwvdGV4dD4KCiAgPCEtLSBKT0lOVVMtRCAvIEwyU1BJQ0UgLS0+CiAgPHJlY3QgeD0iNDAwIiB5PSIxNTAiIHdpZHRoPSIyNjAiIGhlaWdodD0iMjAwIiByeD0iOCIgY2xhc3M9ImpvYiIvPgogIDxyZWN0IHg9IjQxNCIgeT0iMTYyIiB3aWR0aD0iMjMyIiBoZWlnaHQ9IjEwMCIgcng9IjUiIGNsYXNzPSJwa2ciLz4KICA8dGV4dCB4PSI1MzAiIHk9IjE4NiIgY2xhc3M9ImJ0MiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Sk9JTlVTLUQ8L3RleHQ+CiAgPHRleHQgeD0iNTMwIiB5PSIyMDciIGNsYXNzPSJibCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Y29udmVydCDCtyBzaW11bGF0ZSDCtyBiYWNrLWFubm90YXRlPC90ZXh0PgogIDx0ZXh0IHg9IjUzMCIgeT0iMjI2IiBjbGFzcz0iYmwiIHRleHQtYW5jaG9yPSJtaWRkbGUiPm1hcmdpbnMgwrcgeWllbGQgwrcgb3B0aW1pc2F0aW9uPC90ZXh0PgogIDx0ZXh0IHg9IjUzMCIgeT0iMjQ4IiBjbGFzcz0ibm90ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+ZGlnaXRhbCBjaXJjdWl0IGRlc2lnbjwvdGV4dD4KICA8cmVjdCB4PSI0MTQiIHk9IjI3MCIgd2lkdGg9IjIzMiIgaGVpZ2h0PSI2OCIgcng9IjUiIGNsYXNzPSJwa2ciLz4KICA8dGV4dCB4PSI1MzAiIHk9IjI5MyIgY2xhc3M9ImJ0MiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+TDJTUElDRTwvdGV4dD4KICA8dGV4dCB4PSI1MzAiIHk9IjMxMyIgY2xhc3M9ImJsIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5jb252ZXJ0IMK3IHNpbXVsYXRlIMK3IGJhY2stYW5ub3RhdGU8L3RleHQ+CiAgPHRleHQgeD0iNTMwIiB5PSIzMzAiIGNsYXNzPSJub3RlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5saWdodHdlaWdodCwgcXVpY2sgY2hlY2tzPC90ZXh0PgoKICA8IS0tIFNpbXVsYXRvcnMgLS0+CiAgPHJlY3QgeD0iODMwIiB5PSIxNzAiIHdpZHRoPSIxOTAiIGhlaWdodD0iMTYwIiByeD0iOCIgY2xhc3M9InJlZyIvPgogIDx0ZXh0IHg9IjkyNSIgeT0iMjAwIiBjbGFzcz0iYnQiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkpTSU0gwrcgSm9TSU08L3RleHQ+CiAgPHRleHQgeD0iOTI1IiB5PSIyMjQiIGNsYXNzPSJibCIgdGV4dC1hbmNob3I9Im1pZGRsZSI+c3VwZXJjb25kdWN0aW5nPC90ZXh0PgogIDx0ZXh0IHg9IjkyNSIgeT0iMjQyIiBjbGFzcz0iYmwiIHRleHQtYW5jaG9yPSJtaWRkbGUiPmNpcmN1aXQgc2ltdWxhdG9yczwvdGV4dD4KICA8dGV4dCB4PSI5MjUiIHk9IjI5MCIgY2xhc3M9Im1vbm8iIHRleHQtYW5jaG9yPSJtaWRkbGUiPmpzaW1fbiDCtyBqb3NpbS1jbGk8L3RleHQ+CgogIDwhLS0gRnJ1Z2FsUGxvdCAtLT4KICA8cmVjdCB4PSIxMTYwIiB5PSIxNzAiIHdpZHRoPSIxODAiIGhlaWdodD0iMTYwIiByeD0iOCIgY2xhc3M9ImpvYiIvPgogIDx0ZXh0IHg9IjEyNTAiIHk9IjIwMCIgY2xhc3M9ImJ0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5GcnVnYWxQbG90PC90ZXh0PgogIDx0ZXh0IHg9IjEyNTAiIHk9IjIyNCIgY2xhc3M9ImJsIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj52aWV3ZXIgZm9yPC90ZXh0PgogIDx0ZXh0IHg9IjEyNTAiIHk9IjI0MiIgY2xhc3M9ImJsIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5zaW11bGF0aW9uIHJlc3VsdHM8L3RleHQ+CiAgPHRleHQgeD0iMTI1MCIgeT0iMjkwIiBjbGFzcz0ibW9ubyIgdGV4dC1hbmNob3I9Im1pZGRsZSI+LmNzdiDCtyAuZGF0IMK3IC50eHQ8L3RleHQ+CgogIDwhLS0gV29ya3NwYWNlcyAtLT4KICA8cmVjdCB4PSIyMCIgeT0iNDgwIiB3aWR0aD0iMjEwIiBoZWlnaHQ9IjQ0IiByeD0iNiIgY2xhc3M9InNyYyIvPgogIDx0ZXh0IHg9IjEyNSIgeT0iNTA3IiBjbGFzcz0ibW9ubyIgdGV4dC1hbmNob3I9Im1pZGRsZSI+TGlicmVQQ0ItV29ya3NwYWNlPC90ZXh0PgogIDxyZWN0IHg9IjQwMCIgeT0iNDgwIiB3aWR0aD0iMjYwIiBoZWlnaHQ9IjU2IiByeD0iNiIgY2xhc3M9InNyYyIvPgogIDx0ZXh0IHg9IjUzMCIgeT0iNTAzIiBjbGFzcz0ibW9ubyIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Sk9JTlVTLVdvcmtzcGFjZTwvdGV4dD4KICA8dGV4dCB4PSI1MzAiIHk9IjUyMiIgY2xhc3M9Im1vbm8iIHRleHQtYW5jaG9yPSJtaWRkbGUiPkwyU3BpY2UtV29ya3NwYWNlPC90ZXh0PgoKICA8IS0tID09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09IExlZ2VuZCAtLT4KICA8cmVjdCB4PSI3MDAiIHk9IjQ4MiIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE0IiByeD0iMyIgY2xhc3M9ImpvYiIvPgogIDx0ZXh0IHg9IjcyNiIgeT0iNDk0IiBjbGFzcz0iYmwiPkZydWdhbEVEQSBhcHBsaWNhdGlvbjwvdGV4dD4KICA8cmVjdCB4PSI4OTAiIHk9IjQ4MiIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE0IiByeD0iMyIgY2xhc3M9ImV4dCIvPgogIDx0ZXh0IHg9IjkxNiIgeT0iNDk0IiBjbGFzcz0iYmwiPnRoaXJkLXBhcnR5IGFwcGxpY2F0aW9uPC90ZXh0PgogIDxyZWN0IHg9IjEwOTAiIHk9IjQ4MiIgd2lkdGg9IjE4IiBoZWlnaHQ9IjE0IiByeD0iMyIgY2xhc3M9InJlZyIvPgogIDx0ZXh0IHg9IjExMTYiIHk9IjQ5NCIgY2xhc3M9ImJsIj5zaW11bGF0b3JzPC90ZXh0PgogIDxyZWN0IHg9IjcwMCIgeT0iNTEyIiB3aWR0aD0iMTgiIGhlaWdodD0iMTQiIHJ4PSIzIiBjbGFzcz0ic3JjIi8+CiAgPHRleHQgeD0iNzI2IiB5PSI1MjQiIGNsYXNzPSJibCI+d29ya3NwYWNlIGZvbGRlciAoeW91ciBmaWxlcywga2VwdCBvbiB1bmluc3RhbGwpPC90ZXh0PgogIDxsaW5lIHgxPSI3MDAiIHkxPSI1NTQiIHgyPSI3NDAiIHkyPSI1NTQiIGNsYXNzPSJ3aXJlIiBtYXJrZXItZW5kPSJ1cmwoI2FycikiLz4KICA8dGV4dCB4PSI3NTAiIHk9IjU1OCIgY2xhc3M9InNjciI+ZGF0YTwvdGV4dD4KICA8dGV4dCB4PSI3OTIiIHk9IjU1OCIgY2xhc3M9ImJsIj53aGF0IGlzIGV4Y2hhbmdlZCwgb3IgYWN0aW9uPC90ZXh0PgogIDxsaW5lIHgxPSIxMDMwIiB5MT0iNTU0IiB4Mj0iMTA3MCIgeTI9IjU1NCIgY2xhc3M9ImRhc2giIG1hcmtlci1lbmQ9InVybCgjYXJyKSIvPgogIDx0ZXh0IHg9IjEwODAiIHk9IjU1OCIgY2xhc3M9ImJsIj5maWxlcyBzYXZlZCBpbiBhIHdvcmtzcGFjZTwvdGV4dD4KCiAgPHRleHQgeD0iMjAiIHk9IjU5MiIgY2xhc3M9Im5vdGUiPlRoZSB0aHJlZSB3b3Jrc3BhY2VzIGFyZSBsaW5rZWQgZnJvbSB0aGUgRnJ1Z2FsRURBIGluc3RhbGxhdGlvbiBmb2xkZXIgKExpYnJlUENCLVdvcmtzcGFjZSwgSk9JTlVTLVdvcmtzcGFjZSwgTDJTcGljZS1Xb3Jrc3BhY2UpLjwvdGV4dD4KPC9zdmc+Cg==" alt="FrugalEDA design flow" /></p>
+<table>
+<thead>
+<tr>
+<th>Application</th>
+<th>Use it to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>LibrePCB</strong></td>
+<td>draw the schematic, using the <strong>SuperLibre</strong> components
+(junctions, sources, passives, simulation commands)</td>
+</tr>
+<tr>
+<td><strong>JOINUS-D</strong></td>
+<td>convert the schematic to a SPICE netlist, simulate it, and analyse
+digital circuits (margins, yield, optimisation); edits in the netlist
+can be back-annotated to the schematic</td>
+</tr>
+<tr>
+<td><strong>L2SPICE</strong></td>
+<td>the lightweight alternative: convert and back-annotate, simulate and
+plot, to check a schematic quickly</td>
+</tr>
+<tr>
+<td><strong>FrugalPlot</strong></td>
+<td>open and plot any result file (<code>.csv</code>, <code>.dat</code>,
+<code>.txt</code>)</td>
+</tr>
+<tr>
+<td><strong>JSIM</strong>, <strong>JoSIM</strong></td>
+<td>the simulators, run for you by JOINUS-D and L2SPICE (they can also
+be used from the command line)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>JOINUS-D or L2SPICE?</strong> Start with L2SPICE to learn the
+flow; move to JOINUS-D for digital circuit design and analysis.</p>
+<hr />
+<h2 id="2-what-is-in-this-folder">2. What is in this folder</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LibrePCB/</code>, <code>JOINUS-D/</code>,
+<code>L2SPICE/</code>, <code>FrugalPlot/</code></td>
+<td>the applications</td>
+</tr>
+<tr>
+<td><code>simulators/JSIM/</code>, <code>simulators/JoSIM/</code></td>
+<td>the simulators, with their manuals and licences</td>
+</tr>
+<tr>
+<td><code>library/</code></td>
+<td>a reference copy of the SuperLibre library (the working copy is in
+your LibrePCB workspace)</td>
+</tr>
+<tr>
+<td><code>Examples/</code></td>
+<td>example circuits</td>
+</tr>
+<tr>
+<td><code>README.html</code>, <code>README.md</code>,
+<code>assets/</code></td>
+<td>this guide</td>
+</tr>
+<tr>
+<td><code>LICENSE.txt</code>, <code>NOTICE.txt</code></td>
+<td>licence of the FrugalEDA installer; the FrugalEDA name and logo are
+SEFIRA trademarks</td>
+</tr>
+<tr>
+<td><code>LibrePCB-Workspace</code></td>
+<td>link to your LibrePCB workspace (your schematics and the SuperLibre
+library)</td>
+</tr>
+<tr>
+<td><code>JOINUS-Workspace</code></td>
+<td>link to the JOINUS-D workspace (netlists, simulation results)</td>
+</tr>
+<tr>
+<td><code>L2Spice-Workspace</code></td>
+<td>link to the L2SPICE workspace (netlists, simulation results)</td>
+</tr>
+<tr>
+<td><code>Licenses/</code></td>
+<td>licences of the installed components</td>
+</tr>
+<tr>
+<td><code>FrugalEDA-MaintenanceTool</code></td>
+<td>update or uninstall FrugalEDA (on Linux arm64:
+<code>uninstall.sh</code>)</td>
+</tr>
+<tr>
+<td><code>InstallationLog.txt</code>, <code>components.xml</code>,
+<code>network.xml</code>, <code>installerResources/</code>,
+<code>FrugalEDA-MaintenanceTool.dat/.ini</code></td>
+<td>used by the maintenance tool: do not modify or delete</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>JOINUS-Workspace</code> and <code>L2Spice-Workspace</code>
+links work once the application has been started at least once (the
+workspace is created on the first launch).</p>
+<hr />
+<h2 id="3-starting-the-applications">3. Starting the applications</h2>
+<table>
+<thead>
+<tr>
+<th>System</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>macOS</td>
+<td>open the <code>.app</code> in each application folder, e.g.
+<code>JOINUS-D/JOINUS-D.app</code> (drag it to the Dock for quick
+access)</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td>Start menu → <strong>FrugalEDA</strong></td>
+</tr>
+<tr>
+<td>Linux</td>
+<td>your desktop&#39;s applications menu (FrugalEDA entries), or
+<code>JOINUS-D/JOINUS-D.sh</code>, <code>L2SPICE/L2SPICE.sh</code>,
+<code>FrugalPlot/FrugalPlot.sh</code>,
+<code>LibrePCB/bin/librepcb</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>macOS:</strong> if an application is refused at first launch,
+open <strong>System Settings → Privacy &amp; Security</strong> and click
+<strong>Open Anyway</strong>.</p>
+</blockquote>
+<hr />
+<h2 id="4-your-first-simulation">4. Your first simulation</h2>
+<p>The steps below use JOINUS-D; L2SPICE works the same way. Shortcuts
+are given for Windows and Linux: on macOS, use <strong>Cmd</strong>
+instead of <strong>Ctrl</strong>.</p>
+<ol type="1">
+<li><strong>Start JOINUS-D.</strong> It opens on the Welcome
+screen.</li>
+<li><strong>Create a project</strong>: <em>File ▸ New JOINUS
+Project…</em> (<code>Ctrl+N</code>) and enter a name. The project folder
+is created in <code>JOINUS-Workspace/projects/</code>. You can skip this
+step: the next one offers to create a project for you.</li>
+<li><strong>Create a schematic</strong>: <em>New Schematic…</em>
+(<code>Ctrl+Shift+N</code>). JOINUS-D creates an empty LibrePCB project
+and opens it in <strong>LibrePCB</strong>.</li>
+<li><strong>Draw the schematic</strong> in LibrePCB with the components
+of the <strong>Superconductors</strong> library (SuperLibre): sources,
+Josephson junctions, passives, and a simulation command such as a
+transient analysis. Save it.</li>
+<li><strong>Back in JOINUS-D</strong>, convert the schematic to a SPICE
+netlist, choose the simulator (<strong>JoSIM</strong> or
+<strong>JSIM</strong>) and run the simulation. The results are plotted
+immediately and saved in <code>JOINUS-Workspace</code>; you can reopen
+them later in <strong>FrugalPlot</strong>.</li>
+</ol>
+<p>To work on an existing design instead, use <em>Open Schematic…</em>
+(<code>Ctrl+Shift+O</code>) or <em>Open SPICE Netlist…</em>
+(<code>Ctrl+Alt+O</code>): files outside the workspace are copied in,
+and the originals are never modified.</p>
+<p>Step-by-step guide: <a href="https://frugaleda.gitlab.io/stable/documentation/joinus-d/joinus-d-manual.html">JOINUS-D
+manual</a>, §4.</p>
+<hr />
+<h2 id="5-using-the-simulators-from-the-command-line">5. Using the
+simulators from the command line</h2>
+<p>JOINUS-D and L2SPICE run the simulators for you. To run them directly
+on a SPICE netlist:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>FrugalEDA<span class="op">&gt;</span>/simulators/JoSIM/josim-cli  <span class="ex">circuit.cir</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="op">&lt;</span>FrugalEDA<span class="op">&gt;</span>/simulators/JSIM/jsim_n      <span class="ex">circuit.cir</span></span></code></pre></div>
+<p>(<code>josim-cli.exe</code> and <code>jsim_n.exe</code> on Windows.)
+See the <code>README</code> and manual in each simulator folder for the
+options.</p>
+<hr />
+<h2 id="6-where-frugaleda-stores-its-settings">6. Where FrugalEDA stores
+its settings</h2>
+<table>
+<thead>
+<tr>
+<th>File / folder</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FrugalEDA.ini</code> — <code>~/.config/FrugalEDA/</code>
+(macOS, Linux), <code>%APPDATA%\FrugalEDA\</code> (Windows)</td>
+<td>installation folder and simulator paths, read by JOINUS-D and
+L2SPICE. Written by the installer: do not edit by hand</td>
+</tr>
+<tr>
+<td>LibrePCB workspace</td>
+<td>your schematics; SuperLibre in
+<code>data/libraries/local/Superconductors.lplib</code></td>
+</tr>
+<tr>
+<td><code>~/JOINUS-Workspace</code>,
+<code>~/L2Spice-Workspace</code></td>
+<td>netlists and simulation results of JOINUS-D and L2SPICE</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="7-updating-and-uninstalling">7. Updating and uninstalling</h2>
+<ul>
+<li>Run <code>FrugalEDA-MaintenanceTool</code> in this folder (Linux
+arm64: <code>uninstall.sh</code>).</li>
+<li>To update, uninstall this version, then install the new one.</li>
+<li><strong>Your work is kept</strong>: the LibrePCB, JOINUS-D and
+L2SPICE workspaces, including the SuperLibre library in the LibrePCB
+workspace, are never deleted. Everything <strong>inside this
+folder</strong> is deleted, so do not store your own files here.</li>
+</ul>
+<hr />
+<h2 id="8-help-and-citation">8. Help and citation</h2>
+<ul>
+<li><p>Documentation and tutorials: <a href="https://frugaleda.gitlab.io">https://frugaleda.gitlab.io</a></p></li>
+<li><p>Source code and issue trackers: <a href="https://gitlab.com/frugaleda">https://gitlab.com/frugaleda</a></p></li>
+<li><p>If you use FrugalEDA in your work, please cite:</p>
+<p>S. Razmkhah and P. Febvre, &quot;JOINUS: A User-Friendly Open-Source
+Software to Simulate Digital Superconductor Circuits,&quot; <em>IEEE
+Transactions on Applied Superconductivity</em>, vol. 30, no. 5, pp. 1-7,
+Aug. 2020, Art. no. 1300807, doi: <a href="https://doi.org/10.1109/TASC.2020.2976600">10.1109/TASC.2020.2976600</a>.</p></li>
+</ul>
+<hr />
+<p>FrugalEDA is an open-source suite developed by <a href="https://sefira.org">SEFIRA</a> for education and research, funded
+through the <a href="https://nlnet.nl/core">NGI0 Core</a> fund
+established by NLnet with financial support from the European
+Commission&#39;s <a href="https://ngi.eu">Next Generation Internet</a>
+programme. Each component keeps its own licence (see
+<code>Licenses/</code>). The FrugalEDA name and logo are trademarks of
+SEFIRA.</p>
+<p>Copyright (C) 2025-2026 SEFIRA and the FrugalEDA developers.</p>
+</body>
+</html>

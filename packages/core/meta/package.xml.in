@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Rendered from package.xml.in by ci/scripts/render-meta.sh - do not edit package.xml.
+     The component name is the folder name (packages/<name>/meta), as QtIFW requires. -->
+<Package>
+    <DisplayName>FrugalEDA core</DisplayName>
+    <Description>Registers the installation (FrugalEDA.ini) so that the FrugalEDA applications find each other and the simulators, and installs the Getting started guide. Always installed.</Description>
+    <Version>@INSTALLER_VERSION@</Version>
+    <ReleaseDate>@RELEASE_DATE@</ReleaseDate>
+    <Default>true</Default>
+    <ForcedInstallation>true</ForcedInstallation>
+    <Licenses>
+        <License name="FrugalEDA installer licence (Apache 2.0) and FrugalEDA trademarks" file="license-frugaleda-apache2.txt"/>
+    </Licenses>
+    <Script>installscript.qs</Script>
+    <SortingPriority>100</SortingPriority>
+</Package>

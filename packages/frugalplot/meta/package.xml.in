@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Rendered from package.xml.in by ci/scripts/render-meta.sh - do not edit package.xml.
+     The component name is the folder name (packages/<name>/meta), as QtIFW requires. -->
+<Package>
+    <DisplayName>FrugalPlot @FRUGALPLOT_VERSION@</DisplayName>
+    <Description>Installs the FrugalPlot @FRUGALPLOT_VERSION@ standalone application for plotting and post-processing simulation results.</Description>
+    <Version>@FRUGALPLOT_VERSION_NUM@</Version>
+    <ReleaseDate>@RELEASE_DATE@</ReleaseDate>
+    <Default>true</Default>
+    <Script>installscript.qs</Script>
+    <SortingPriority>50</SortingPriority>
+    <Licenses>
+        <License name="FrugalPlot licence (GPL v3)" file="license-frugalplot-gplv3.txt"/>
+    </Licenses>
+</Package>

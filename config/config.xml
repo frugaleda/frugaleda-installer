@@ -1,18 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  FrugalEDA installer - Qt Installer Framework configuration.
+
+  <Version> is the installer's own version (single source of truth, checked
+  against the git tag by ci/scripts/ci-version.sh). Component versions come
+  from ci/components.yml and are rendered into packages/*/meta/package.xml.
+
+  TargetDir: /Applications/FrugalEDA (macOS), C:\Program Files\FrugalEDA
+  (Windows). On Linux controller.qs overrides it to ~/FrugalEDA (no root).
+
+  Copyright (C) 2025-2026 SEFIRA.
+  SPDX-License-Identifier: Apache-2.0
+-->
 <Installer>
     <Name>FrugalEDA</Name>
-    <Version>0.2</Version>
+    <Version>1.0.0</Version>
     <Title>FrugalEDA Installer</Title>
     <Publisher>SEFIRA</Publisher>
+    <ProductUrl>https://frugaleda.gitlab.io</ProductUrl>
     <StartMenuDir>FrugalEDA</StartMenuDir>
     <TargetDir>@ApplicationsDir@/FrugalEDA</TargetDir>
+    <MaintenanceToolName>FrugalEDA-MaintenanceTool</MaintenanceToolName>
+    <AllowSpaceInPath>true</AllowSpaceInPath>
+    <!-- Branding (FrugalEDA logo 2026). InstallerApplicationIcon has no
+         extension: binarycreator takes installer.icns on macOS and
+         installer.ico on Windows (unused on Linux). -->
+    <InstallerApplicationIcon>installer</InstallerApplicationIcon>
+    <InstallerWindowIcon>installer-window.png</InstallerWindowIcon>
+    <Logo>logo.png</Logo>
     <StyleSheet>style.qss</StyleSheet>
-	<WizardStyle>Modern</WizardStyle>
-	<Logo>frugal-eda-logo.png</Logo>
-	<Background>background.png</Background>
+    <WizardStyle>Modern</WizardStyle>
     <ControlScript>controller.qs</ControlScript>
     <SupportsModify>false</SupportsModify>
     <CreateLocalRepository>false</CreateLocalRepository>
     <WizardDefaultWidth>850</WizardDefaultWidth>
     <WizardDefaultHeight>600</WizardDefaultHeight>
+    <!-- Online updates (repogen), to enable later:
+    <RemoteRepositories>
+        <Repository>
+            <Url>https://frugaleda.gitlab.io/frugaleda-installers/repository/@PLATFORM@</Url>
+            <Enabled>1</Enabled>
+            <DisplayName>FrugalEDA updates</DisplayName>
+        </Repository>
+    </RemoteRepositories>
+    -->
 </Installer>

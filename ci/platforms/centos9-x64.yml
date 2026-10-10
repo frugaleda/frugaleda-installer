@@ -1,0 +1,63 @@
+# FrugalEDA installer CI/CD — CentOS Stream 9 x64
+#
+# Stages the centos9-x64 payload and builds the offline installer with
+# QtIFW's binarycreator, fetched via aqtinstall — same mechanism as
+# ubuntu2404-x64.yml (ci/scripts/lib.sh aqt_ifw_bin, parameterised by OS).
+# binarycreator is a Qt Widgets app: QT_QPA_PLATFORM=offscreen avoids it
+# failing for lack of a display on this headless runner.
+#
+# aqtinstall needs Python 3.10+ (uses "X | None" union syntax at module
+# level); CentOS 9's default python3 is 3.9. Uses python3.11 for aqt/pip only
+# — never touches /usr/bin/python3, which dnf itself depends on being 3.9.
+#
+# Copyright (C) 2025-2026 SEFIRA.
+# SPDX-License-Identifier: Apache-2.0
+# Developed by the FrugalEDA team at SEFIRA
+
+.centos9-x64-installer-base:
+  tags:
+    - saas-linux-medium-amd64
+  image: quay.io/centos/centos:stream9
+  variables:
+    PLATFORM: "centos9-x64"
+    QT_QPA_PLATFORM: "offscreen"
+  before_script:
+    - cat /etc/os-release; uname -m
+    - dnf -y install dnf-plugins-core
+    - dnf config-manager --set-enabled crb || true
+    - dnf -y install epel-release || true
+    - dnf -y install python3.11 python3.11-pip p7zip p7zip-plugins ca-certificates qt6-qtbase-devel
+      # curl intentionally not requested: the base image's curl-minimal already
+      # provides it and conflicts with the full curl package (plain HTTPS
+      # GET/PUT is all lib.sh/ci-upload.sh need, curl-minimal covers that).
+      # python3.11 (not the default python3.9) is needed for aqtinstall, see
+      # the file header note.
+    - source ci/scripts/lib.sh
+    - export PYTHON=python3.11
+    - $PYTHON -m pip install --quiet "aqtinstall>=3.2,<3.3"   # pinned: unpinned pip jumped to 3.3.0, which broke (see lib.sh aqt_ifw_bin)
+    - IFW_BIN=$(aqt_ifw_bin linux)
+    - export PATH="${IFW_BIN}:${PATH}"
+    - 'echo "binarycreator: $(command -v binarycreator)"'   # this build has no --version (prints usage, exits 1)
+    - 'echo "-- ldd binarycreator (missing libs, if any) --"; ldd "$(command -v binarycreator)" | grep -i "not found" || echo "(none missing)"'
+    - source ci/scripts/ci-version.sh
+
+build:installer:centos9-x64:
+  extends: .centos9-x64-installer-base
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /-release$/'
+      when: on_success
+    - if: '$CI_COMMIT_TAG =~ /-centos9-x64$/'
+      when: on_success
+    - when: never
+  script:
+    - ci/scripts/stage-payload.sh --platform "$PLATFORM"
+    - ci/scripts/build-qtifw.sh --platform "$PLATFORM"
+    - ci/scripts/ci-upload.sh "$PACKAGE_REGISTRY_INSTALLER_NAME" "$VERSION_ONLY" "frugaleda-installer-${VERSION_ONLY}-${PLATFORM}.run" "dist/frugaleda-installer-${VERSION_ONLY}-${PLATFORM}.run"
+    - ci/scripts/ci-upload.sh "$PACKAGE_REGISTRY_INSTALLER_NAME" "$VERSION_ONLY" "checksums-${PLATFORM}.txt" "dist/checksums-${PLATFORM}.txt"
+    - ci/scripts/ci-upload.sh "$PACKAGE_REGISTRY_INSTALLER_NAME" "$VERSION_ONLY" "bom-${PLATFORM}.txt" "dist/bom-${PLATFORM}.txt"
+  artifacts:
+    name: "frugaleda-installer-${PLATFORM}"
+    expire_in: 1 day
+    paths:
+      - dist/

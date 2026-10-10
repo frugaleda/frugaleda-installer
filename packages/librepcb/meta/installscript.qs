@@ -1,37 +1,28 @@
+/*
+ * Component "librepcb" - LibrePCB (official binaries).
+ *
+ * The application tree (data/LibrePCB/) is extracted by the default operations
+ * into <FrugalEDA>/LibrePCB/. This script only adds the launchers: Windows
+ * Start menu shortcut, Linux .desktop entry (macOS: the .app in
+ * /Applications/FrugalEDA is indexed by Launchpad). The LibrePCB-Workspace
+ * link in the FrugalEDA folder is created by the core component.
+ *
+ * Copyright (C) 2025-2026 SEFIRA.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 function Component() {}
 
-Component.prototype.createOperationsForArchive = function(archive) {
-    var targetDir = installer.value("TargetDir");
-    var targetPath = targetDir + "/LibrePCB";
-    component.addOperation("Extract", archive, targetPath);
-};
-
-Component.prototype.createOperations = function() {
+Component.prototype.createOperations = function () {
     component.createOperations();
-
-    var targetDir = installer.value("TargetDir");
-    var linkName = targetDir + "/LibrePCB-Workspace"; // alias to LibrePCB-Workspace
-    var workspacePath = installer.value("workspacePath");
-    if (!installer.fileExists(workspacePath)) {
-        component.addOperation("Mkdir", workspacePath);
-    }
-
+    var root = installer.value("TargetDir");
     if (systemInfo.kernelType === "winnt") {
-        let shortcutName = linkName + ".lnk";
-        let windowsPath = workspacePath.replace(/\//g, '\\');
-        let psCommand = `$WshShell = New-Object -comObject WScript.Shell; $Shortcut = $WshShell.CreateShortcut('${shortcutName}'); $Shortcut.TargetPath = 'explorer.exe'; $Shortcut.Arguments = '"${windowsPath}"'; $Shortcut.Save()`;
-        component.addOperation(
-            "Execute",
-            "powershell.exe", "-Command",
-            psCommand,
-            "errormessage=Failed to create shortcut to LibrePCB workspace folder on Windows"
-        );
-    } else {
-        component.addOperation(
-            "Execute",
-            "sh", "-c",
-            "ln -s '" + workspacePath + "' '" + linkName + "'",
-            "errormessage=Failed to create symbolic link to LibrePCB workspace on Unix"
-        );
+        component.addOperation("CreateShortcut",
+            root + "/LibrePCB/bin/librepcb.exe",
+            "@StartMenuDir@/LibrePCB.lnk",
+            "workingDirectory=" + root + "/LibrePCB");
+    } else if (systemInfo.kernelType === "linux") {
+        component.addOperation("CreateDesktopEntry", "frugaleda-librepcb.desktop",
+            "Type=Application\nName=LibrePCB\nComment=Schematic and PCB editor (FrugalEDA)\nExec=\"" + root + "/LibrePCB/bin/librepcb\"\nTerminal=false\nCategories=Development;Science;Electronics;");
     }
 };

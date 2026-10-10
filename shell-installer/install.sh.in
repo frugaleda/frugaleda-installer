@@ -1,0 +1,356 @@
+#!/usr/bin/env bash
+#
+# install.sh — FrugalEDA shell installer (Linux arm64), started by the
+# self-extracting frugaleda-installer-<v>-<platform>.run built by
+# ci/scripts/build-shell-installer.sh (makeself). Rendered from install.sh.in
+# by ci/scripts/render-meta.sh.
+#
+# Same install logic as the QtIFW installers; the logic itself is
+# in lib.sh. The .run extracts its payload to a temporary folder and runs this
+# script there:
+#
+#   install.sh  lib.sh  uninstall.sh  components.tsv  licenses.tsv
+#   licenses/<component>/<file>       data/<component>/<top folder>  (core: README.html, README.md, assets/, LICENSE.txt, NOTICE.txt)
+#
+# Copyright (C) 2025-2026 SEFIRA.
+# SPDX-License-Identifier: Apache-2.0
+# Developed by the FrugalEDA team at SEFIRA
+
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=lib.sh
+source "$HERE/lib.sh"
+
+FE_VERSION="@INSTALLER_VERSION@"
+FE_PLATFORM="@PLATFORM@"
+LIBREPCB_DATA_VERSION="@LIBREPCB_DATA_VERSION@"
+SUPERLIBRE_FOLDER="@SUPERLIBRE_FOLDER@"
+JSIM_VERSION="@JSIM_VERSION@"
+JOSIM_VERSION="@JOSIM_VERSION@"
+RUN_NAME="frugaleda-installer-v${FE_VERSION}-${FE_PLATFORM}.run"
+
+usage() {
+    cat <<EOF
+FrugalEDA ${FE_VERSION} installer (${FE_PLATFORM})
+
+Usage:  ./${RUN_NAME} [-- OPTIONS]
+
+Without options, the installer asks for the installation folder, the
+components and the acceptance of their licences.
+
+Options (after "--"):
+  --prefix DIR        installation folder (default: ~/FrugalEDA)
+  --without C1,C2     do not install these components
+  --only C1,C2        install only these components (plus their dependencies)
+  --yes               do not ask anything (needs --accept-licenses)
+  --accept-licenses   accept the licences of the installed components
+  --list              list the components and exit
+  --help              show this help
+
+Examples:
+  ./${RUN_NAME}
+  ./${RUN_NAME} -- --prefix ~/apps/FrugalEDA --without examples
+  ./${RUN_NAME} -- --yes --accept-licenses
+
+The installer first unpacks itself into \$TMPDIR (default /tmp). If that
+filesystem is too small, run it as:  TMPDIR=~/tmp ./${RUN_NAME}
+No administrator rights are needed. To uninstall: <installation folder>/uninstall.sh
+EOF
+}
+
+# ---------------------------------------------------------------------------
+# Components (from the QtIFW metadata, see build-shell-installer.sh):
+# components.tsv = id <TAB> display name <TAB> default <TAB> forced <TAB> dependencies
+# ---------------------------------------------------------------------------
+declare -a IDS=()
+declare -A NAME=() DEFAULT=() FORCED=() DEPS=() SEL=()
+while IFS=$'\t' read -r id name def forced deps; do
+    [ -n "$id" ] || continue
+    IDS+=("$id"); NAME[$id]="$name"; DEFAULT[$id]="$def"; FORCED[$id]="$forced"; DEPS[$id]="$deps"
+done < "$HERE/components.tsv"
+
+known() { [ -n "${NAME[$1]+x}" ]; }
+check_ids() {   # <comma list> — dies on an unknown component id
+    local c
+    for c in ${1//,/ }; do
+        known "$c" || fe_die "unknown component '$c' (components: ${IDS[*]})"
+    done
+}
+list_components() {
+    local id
+    printf '  %-12s %-50s %s\n' "ID" "COMPONENT" "DEFAULT"
+    for id in "${IDS[@]}"; do
+        printf '  %-12s %-50s %s\n' "$id" "${NAME[$id]}" \
+            "$([ "${FORCED[$id]}" = true ] && echo "always" || { [ "${DEFAULT[$id]}" = true ] && echo yes || echo no; })"
+    done
+}
+
+# ---------------------------------------------------------------------------
+# Options
+# ---------------------------------------------------------------------------
+PREFIX=""; ONLY=""; WITHOUT=""; FE_YES=0; ACCEPT=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --prefix)          [ $# -ge 2 ] || fe_die "--prefix needs a folder"; PREFIX="$2"; shift 2 ;;
+        --prefix=*)        PREFIX="${1#*=}"; shift ;;
+        --only)            [ $# -ge 2 ] || fe_die "--only needs a list"; ONLY="$2"; shift 2 ;;
+        --without)         [ $# -ge 2 ] || fe_die "--without needs a list"; WITHOUT="$2"; shift 2 ;;
+        --yes|-y)          FE_YES=1; shift ;;
+        --accept-licenses) ACCEPT=1; shift ;;
+        --list)            echo "FrugalEDA ${FE_VERSION} (${FE_PLATFORM}) components:"; list_components; exit 0 ;;
+        -h|--help)         usage; exit 0 ;;
+        *) fe_die "unknown option '$1' (see --help; options go after \"--\": ./${RUN_NAME} -- --help)" ;;
+    esac
+done
+export FE_YES
+[ "$FE_YES" = 0 ] || [ "$ACCEPT" = 1 ] \
+    || fe_die "--yes installs without asking anything, so the licences must be accepted explicitly: add --accept-licenses"
+if [ "$FE_YES" = 0 ] && ! { : </dev/tty; } 2>/dev/null; then
+    fe_die "no terminal to ask questions: run it from a terminal, or with --yes --accept-licenses"
+fi
+
+echo "FrugalEDA ${FE_VERSION} installer (${FE_PLATFORM})"
+echo
+
+# ---------------------------------------------------------------------------
+# Component selection (dependencies added automatically, as QtIFW does)
+# ---------------------------------------------------------------------------
+[ -z "$ONLY" ] || check_ids "$ONLY"
+[ -z "$WITHOUT" ] || check_ids "$WITHOUT"
+for id in "${IDS[@]}"; do
+    if [ -n "$ONLY" ]; then
+        case ",$ONLY," in *",$id,"*) SEL[$id]=1 ;; esac
+    elif [ "${DEFAULT[$id]}" = true ]; then
+        SEL[$id]=1
+    fi
+    case ",$WITHOUT," in *",$id,"*) unset "SEL[$id]" ;; esac
+    if [ "${FORCED[$id]}" = true ]; then
+        case ",$WITHOUT," in *",$id,"*) fe_warn "'$id' is always installed" ;; esac
+        SEL[$id]=1
+    fi
+done
+if [ "$FE_YES" = 0 ] && [ -z "$ONLY$WITHOUT" ]; then
+    echo "Components:"; list_components; echo
+    if ! ask_yn "Install all default components?" y; then
+        for id in "${IDS[@]}"; do
+            [ "${FORCED[$id]}" = true ] && continue
+            if ask_yn "  Install ${NAME[$id]}?" "$([ "${DEFAULT[$id]}" = true ] && echo y || echo n)"; then
+                SEL[$id]=1
+            else
+                unset "SEL[$id]"
+            fi
+        done
+    fi
+fi
+for id in "${IDS[@]}"; do
+    [ -n "${SEL[$id]+x}" ] || continue
+    for dep in ${DEPS[$id]//,/ }; do
+        if [ -z "${SEL[$dep]+x}" ]; then
+            SEL[$dep]=1
+            fe_say "Note: ${NAME[$dep]} added (needed by ${NAME[$id]})."
+        fi
+    done
+done
+selected() { [ -n "${SEL[$1]+x}" ]; }
+
+# ---------------------------------------------------------------------------
+# Installation folder
+# ---------------------------------------------------------------------------
+if [ -z "$PREFIX" ]; then
+    PREFIX="$HOME/FrugalEDA"
+    if [ "$FE_YES" = 0 ]; then
+        printf '\nInstallation folder [%s]: ' "$PREFIX"
+        IFS= read -r ans </dev/tty || fe_die "no answer"
+        [ -z "$ans" ] || PREFIX="$ans"
+    fi
+fi
+case "$PREFIX" in
+    "~")   PREFIX="$HOME" ;;
+    "~/"*) PREFIX="$HOME/${PREFIX#\~/}" ;;
+    /*)    ;;
+    *)     PREFIX="${USER_PWD:-$PWD}/$PREFIX" ;;   # relative to where the .run was started
+esac
+PREFIX="${PREFIX%/}"
+case "$PREFIX" in
+    ""|/|"$HOME") fe_die "refusing to install directly into '${PREFIX:-/}': choose a dedicated folder, e.g. ~/FrugalEDA" ;;
+esac
+
+# An existing installation in that folder: uninstall it first (an upgrade
+# keeps the workspaces, uninstall.sh never touches them).
+if [ -e "$PREFIX" ]; then
+    if [ -f "$PREFIX/.frugaleda/manifest" ] && [ -f "$PREFIX/uninstall.sh" ]; then
+        old=$(sed -n 's/^version=//p' "$PREFIX/.frugaleda/manifest" | sed -n 1p)
+        echo
+        fe_say "FrugalEDA ${old:-?} is already installed in ${PREFIX}."
+        ask_yn "Uninstall it first? Your workspaces, and the SuperLibre library in the LibrePCB workspace, are kept." y \
+            || fe_die "nothing installed: choose another folder (--prefix), or uninstall first with ${PREFIX}/uninstall.sh"
+        bash "$PREFIX/uninstall.sh" --yes || fe_die "the uninstallation of the previous version failed"
+    elif [ -e "$PREFIX/FrugalEDA-MaintenanceTool" ]; then
+        fe_die "${PREFIX} was installed by the graphical FrugalEDA installer: uninstall it with ${PREFIX}/FrugalEDA-MaintenanceTool first"
+    elif [ -n "$(ls -A "$PREFIX" 2>/dev/null)" ]; then
+        fe_die "${PREFIX} exists and is not empty (and is not a FrugalEDA installation): choose another folder"
+    fi
+fi
+
+# ---------------------------------------------------------------------------
+# Licences (licenses.tsv = component <TAB> licence name <TAB> file)
+# ---------------------------------------------------------------------------
+declare -a LIC_LINES=() LIC_FILES=()
+while IFS=$'\t' read -r id lname lfile; do
+    [ -n "$id" ] && selected "$id" || continue
+    LIC_LINES+=("${lname}  (${NAME[$id]})"); LIC_FILES+=("$HERE/$lfile")
+done < "$HERE/licenses.tsv"
+if [ ${#LIC_LINES[@]} -gt 0 ]; then
+    echo; echo "Licences of the selected components:"
+    printf '  - %s\n' "${LIC_LINES[@]}"
+    if [ "$ACCEPT" = 0 ]; then
+        if ask_yn "Display the licence texts?" n; then
+            texts=$(mktemp)
+            for i in "${!LIC_FILES[@]}"; do
+                { printf '=====  %s  =====\n\n' "${LIC_LINES[$i]}"; cat "${LIC_FILES[$i]}"; printf '\n\n'; } >> "$texts"
+            done
+            pager="${PAGER:-}"
+            [ -n "$pager" ] || { command -v less >/dev/null 2>&1 && pager=less; } || { command -v more >/dev/null 2>&1 && pager=more; } || pager=cat
+            $pager "$texts" </dev/tty || true
+            rm -f "$texts"
+        fi
+        ask_yn "Do you accept these licences?" n || fe_die "licences not accepted: nothing installed"
+    fi
+fi
+
+# ---------------------------------------------------------------------------
+# Ready
+# ---------------------------------------------------------------------------
+librepcb_detect
+echo; echo "Ready to install FrugalEDA ${FE_VERSION} into:  ${PREFIX}"
+selected superlibre && echo "The SuperLibre library will be placed into the LibrePCB workspace:  ${WS_PATH}"
+echo "Components:"
+for id in "${IDS[@]}"; do selected "$id" && echo "  - ${NAME[$id]}"; done
+ask_yn "Proceed with the installation?" y || fe_die "nothing installed"
+
+# Free space: payload size against the filesystem that will hold PREFIX.
+need=0
+for id in "${IDS[@]}"; do
+    selected "$id" && [ -d "$HERE/data/$id" ] || continue
+    need=$((need + $(du -sk "$HERE/data/$id" | awk '{ print $1 }')))
+done
+probe="$PREFIX"; while [ ! -d "$probe" ]; do probe=$(dirname "$probe"); done
+avail=$(df -Pk "$probe" | awk 'NR == 2 { print $4 }')
+[ -z "$avail" ] || [ "$avail" -gt "$need" ] \
+    || fe_die "not enough free space in ${probe}: $((need / 1024)) MB needed, $((avail / 1024)) MB available"
+
+# ---------------------------------------------------------------------------
+# Install — components in the QtIFW order (SortingPriority, highest first)
+# ---------------------------------------------------------------------------
+echo
+mkdir -p "$PREFIX/.frugaleda" || fe_die "cannot create ${PREFIX}"
+FE_MANIFEST="$PREFIX/.frugaleda/manifest"
+printf 'version=%s\nplatform=%s\n' "$FE_VERSION" "$FE_PLATFORM" > "$FE_MANIFEST"
+cp "$HERE/lib.sh" "$PREFIX/.frugaleda/lib.sh"
+cp "$HERE/uninstall.sh" "$PREFIX/uninstall.sh"; chmod +x "$PREFIX/uninstall.sh"
+cp "$HERE/components.tsv" "$PREFIX/.frugaleda/components.tsv"
+
+install_tree() {   # <component> — data/<component>/<top folder> -> PREFIX/<top folder>
+    [ -d "$HERE/data/$1" ] || fe_die "payload of '$1' missing from the installer"
+    cp -a "$HERE/data/$1/." "$PREFIX/" || fe_die "cannot copy ${NAME[$1]} into ${PREFIX}"
+}
+
+LIB_DEST=""; REF_DEST=""
+for id in "${IDS[@]}"; do
+    selected "$id" || continue
+    fe_say "Installing ${NAME[$id]}..."
+    case "$id" in
+        core)
+            install_tree core   # "Getting started" guide + installer LICENSE.txt, NOTICE.txt
+            fe_ini_set install root "$PREFIX"
+            fe_ini_set install version "$FE_VERSION"
+            fe_ini_set install platform "$FE_PLATFORM"
+            if { selected librepcb || selected superlibre; } && [ -n "$WS_PATH" ]; then
+                workspace_link "$PREFIX" LibrePCB-Workspace "$WS_PATH"
+            fi
+            selected joinusd && workspace_link "$PREFIX" JOINUS-Workspace "$HOME/JOINUS-Workspace"
+            selected l2spice && workspace_link "$PREFIX" L2Spice-Workspace "$HOME/L2Spice-Workspace"
+            ;;
+        librepcb)
+            install_tree librepcb
+            desktop_entry librepcb LibrePCB "Schematic and PCB editor (FrugalEDA)" "$PREFIX/LibrePCB/bin/librepcb"
+            ;;
+        superlibre)
+            if [ "$WS_CASE" = "$WS_NONE" ]; then
+                ini_set "$LP_INI" workspaces most_recently_used "$WS_PATH" || fe_die "cannot write $LP_INI"
+            fi
+            if [ "$WS_CASE" = "$WS_NONE" ] || [ "$WS_CASE" = "$WS_CONFIG_ONLY" ]; then
+                workspace_create "$WS_PATH" "$LIBREPCB_DATA_VERSION" || fe_die "cannot create the LibrePCB workspace ${WS_PATH}"
+            fi
+            REF_DEST="$PREFIX/library"
+            mkdir -p "$REF_DEST"
+            cp -a "$HERE/data/superlibre/$SUPERLIBRE_FOLDER" "$REF_DEST/" || fe_die "cannot copy the SuperLibre library into ${REF_DEST}"
+            LIB_DEST="$WS_PATH/data/libraries/local"
+            mkdir -p "$LIB_DEST" && rm -rf "${LIB_DEST:?}/$SUPERLIBRE_FOLDER" \
+                && cp -a "$REF_DEST/$SUPERLIBRE_FOLDER" "$LIB_DEST/" \
+                || fe_die "cannot copy the SuperLibre library into the LibrePCB workspace (${LIB_DEST})"
+            fe_ini_set librepcb workspace "$WS_PATH"
+            fe_ini_set librepcb library "$LIB_DEST/$SUPERLIBRE_FOLDER"
+            manifest_add "workspace=$WS_PATH"
+            manifest_add "library=$LIB_DEST/$SUPERLIBRE_FOLDER"
+            ;;
+        joinusd)
+            install_tree joinusd
+            desktop_entry joinusd JOINUS-D "Netlist conversion, simulation and analysis (FrugalEDA)" "$PREFIX/JOINUS-D/JOINUS-D.sh"
+            ;;
+        l2spice)
+            install_tree l2spice
+            desktop_entry l2spice L2SPICE "LibrePCB to SPICE netlist converter (FrugalEDA)" "$PREFIX/L2SPICE/L2SPICE.sh"
+            ;;
+        simulators)
+            install_tree simulators
+            fe_ini_set simulators jsim "$PREFIX/simulators/JSIM/jsim_n"
+            fe_ini_set simulators josim "$PREFIX/simulators/JoSIM/josim-cli"
+            fe_ini_set simulators jsim_version "$JSIM_VERSION"
+            fe_ini_set simulators josim_version "$JOSIM_VERSION"
+            ;;
+        frugalplot)
+            install_tree frugalplot
+            desktop_entry frugalplot FrugalPlot "Plotting of simulation results (FrugalEDA)" "$PREFIX/FrugalPlot/FrugalPlot.sh"
+            ;;
+        *)
+            install_tree "$id"   # examples, and any future plain component
+            ;;
+    esac
+done
+command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$FE_APPS_DIR" 2>/dev/null || true
+
+echo
+runtime_check LibrePCB="$PREFIX/LibrePCB" JOINUS-D="$PREFIX/JOINUS-D" L2SPICE="$PREFIX/L2SPICE" \
+              FrugalPlot="$PREFIX/FrugalPlot" JSIM="$PREFIX/simulators/JSIM" JoSIM="$PREFIX/simulators/JoSIM"
+
+# ---------------------------------------------------------------------------
+# Summary (QtIFW: InstallationSummaryPage + FinishedPage)
+# ---------------------------------------------------------------------------
+echo
+echo "======================================================================"
+echo " Thank you for installing FrugalEDA ${FE_VERSION}!"
+echo "======================================================================"
+echo "FrugalEDA folder:  ${PREFIX}"
+echo "To get started, open the guide in your web browser:  ${PREFIX}/README.html"
+if selected superlibre; then
+    case "$WS_CASE" in
+        "$WS_EXISTS")      echo "Existing LibrePCB workspace detected:  ${WS_PATH}" ;;
+        "$WS_CONFIG_ONLY") echo "A LibrePCB configuration was found, but its workspace was missing. It has been created at:  ${WS_PATH}" ;;
+        "$WS_NONE")        echo "No LibrePCB configuration was found. A new workspace has been created at:  ${WS_PATH}" ;;
+    esac
+    echo "The SuperLibre library has been installed into the workspace:  ${LIB_DEST}"
+    echo "A reference copy is kept in the FrugalEDA folder:  ${REF_DEST}"
+    echo "Start LibrePCB to use the new library."
+fi
+echo "The applications are in your desktop's applications menu (FrugalEDA entries)."
+echo "To uninstall:  ${PREFIX}/uninstall.sh"
+echo
+echo "FrugalEDA is an open-source suite for the design of superconducting electronics,"
+echo "developed by SEFIRA (https://sefira.org) for education and research. It is funded"
+echo "through the NGI0 Core fund (https://nlnet.nl/core) established by NLnet with financial"
+echo "support from the European Commission's Next Generation Internet programme"
+echo "(https://ngi.eu), under grant agreement No 101092990."
+echo "Documentation: https://frugaleda.gitlab.io"
+echo "Copyright (C) 2025-2026 SEFIRA and the FrugalEDA developers."

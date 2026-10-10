@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Rendered from package.xml.in by ci/scripts/render-meta.sh - do not edit package.xml.
+     The component name is the folder name (packages/<name>/meta), as QtIFW requires. -->
+<Package>
+    <DisplayName>JOINUS-D @JOINUSD_VERSION@</DisplayName>
+    <Description>Installs JOINUS-D @JOINUSD_VERSION@: converts LibrePCB netlists to SPICE, runs the JSIM and JoSIM simulators, plots the results, and performs margin, yield and optimisation analyses.</Description>
+    <Version>@JOINUSD_VERSION_NUM@</Version>
+    <ReleaseDate>@RELEASE_DATE@</ReleaseDate>
+    <Default>true</Default>
+    <Script>installscript.qs</Script>
+    <SortingPriority>75</SortingPriority>
+    <Dependencies>simulators</Dependencies>
+    <Licenses>
+        <License name="JOINUS-D licence (Apache 2.0)" file="license-joinusd-apache2.txt"/>
+    </Licenses>
+</Package>

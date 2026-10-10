@@ -1,13 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Rendered from package.xml.in by ci/scripts/render-meta.sh - do not edit package.xml.
+     The component name is the folder name (packages/<name>/meta), as QtIFW requires. -->
 <Package>
-    <Name>l2spice</Name>
-    <DisplayName>L2SPICE</DisplayName>
-    <Description>Installs L2SPICE for netlist conversion between LibrePCB format and SPICE format used by JSIM_N and JoSIM.</Description>
-    <Version>1.0.0</Version>
-    <ReleaseDate>2025-11-27</ReleaseDate>
+    <DisplayName>L2SPICE v0.9.2</DisplayName>
+    <Description>Installs L2SPICE v0.9.2: converts LibrePCB netlists to the SPICE netlists used by JSIM and JoSIM, and runs the simulations.</Description>
+    <Version>0.9.2</Version>
+    <ReleaseDate>2026-10-10</ReleaseDate>
     <Default>true</Default>
     <Script>installscript.qs</Script>
-	<SortingPriority>70</SortingPriority>
-	<Licenses>
-        <License name="L2SPICE license" file="license-l2spice.txt" />
+    <SortingPriority>70</SortingPriority>
+    <Dependencies>simulators</Dependencies>
+    <Licenses>
+        <License name="L2SPICE licence (Apache 2.0)" file="license-l2spice-apache2.txt"/>
     </Licenses>
 </Package>
