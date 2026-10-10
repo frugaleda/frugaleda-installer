@@ -1,0 +1,18 @@
+FrugalEDA logo - Copyright 2026 SEFIRA - All rights reserved.
+
+Files: logo.png, installer-window.png, installer.icns, installer.ico
+
+The FrugalEDA name and logo are trademarks of SEFIRA. These files are excluded
+from the Apache License, Version 2.0 that covers the rest of this repository.
+
+You may:
+  - use them unmodified, to refer to the FrugalEDA project;
+  - redistribute them unmodified, as part of the official FrugalEDA installer.
+
+You may not, without the prior written permission of SEFIRA:
+  - modify them or create derivative works;
+  - use them for another product, project or service, or in a way that
+    suggests endorsement by SEFIRA or the FrugalEDA project.
+
+Forks and derivative works of this repository must remove these files and
+replace them with their own name and logo.

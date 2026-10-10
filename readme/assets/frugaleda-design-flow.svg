@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  FrugalEDA — design flow (shown in the README installed in the FrugalEDA folder)
+  Same layout conventions, colours and fonts as frugaleda-build-chain.svg.
+  Rendered to PNG with: rsvg-convert -w 1360 frugaleda-design-flow.svg -o frugaleda-design-flow.png
+  Copyright (C) 2025-2026 SEFIRA.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="610" viewBox="0 0 1360 610">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2D3748"/>
+    </marker>
+    <style>
+      text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; fill: #1A202C; }
+      .title  { font-size: 26px; font-weight: 700; }
+      .sub    { font-size: 14.5px; fill: #4A5568; }
+      .colh   { font-size: 13.5px; font-weight: 700; fill: #718096; letter-spacing: 1.2px; }
+      .bt     { font-size: 18px; font-weight: 700; }
+      .bt2    { font-size: 15px; font-weight: 700; }
+      .bl     { font-size: 13px; fill: #2D3748; }
+      .note   { font-size: 12.5px; font-style: italic; fill: #4A5568; }
+      .mono   { font-family: Menlo, "DejaVu Sans Mono", Consolas, monospace; font-size: 12.5px; fill: #2D3748; }
+      .scr    { font-family: Menlo, "DejaVu Sans Mono", Consolas, monospace; font-size: 13px; font-weight: 700; fill: #1E4E8C; }
+      .wire   { fill: none; stroke: #2D3748; stroke-width: 1.6; }
+      .dash   { fill: none; stroke: #718096; stroke-width: 1.4; stroke-dasharray: 5 4; }
+      .src    { fill: #EDF2F7; stroke: #4A5568; stroke-width: 1.5; }
+      .ext    { fill: #F3EDF9; stroke: #6B46C1; stroke-width: 1.5; }
+      .reg    { fill: #FFF6E5; stroke: #C05621; stroke-width: 1.5; }
+      .job    { fill: #E8F5EC; stroke: #2F855A; stroke-width: 1.5; }
+      .pkg    { fill: #FFFFFF; stroke: #68A684; stroke-width: 1.2; }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1360" height="610" fill="#FFFFFF"/>
+
+  <!-- ===================================================== Title -->
+  <text x="20" y="44" class="title">FrugalEDA — design flow</text>
+  <text x="20" y="70" class="sub">From schematic to verified circuit · boxes are applications and folders · arrows are what they exchange</text>
+
+  <!-- ===================================================== Column headers -->
+  <text x="125"  y="128" class="colh" text-anchor="middle">1 · DRAW</text>
+  <text x="530"  y="128" class="colh" text-anchor="middle">2 · CONVERT &amp; ANALYSE</text>
+  <text x="925"  y="128" class="colh" text-anchor="middle">3 · SIMULATE</text>
+  <text x="1250" y="128" class="colh" text-anchor="middle">4 · VIEW</text>
+
+  <!-- ===================================================== Wires (drawn first, blocks on top) -->
+
+  <!-- LibrePCB -> JOINUS-D / L2SPICE -->
+  <line x1="230" y1="215" x2="398" y2="215" class="wire" marker-end="url(#arr)"/>
+  <text x="315" y="205" class="scr" text-anchor="middle">schematic</text>
+  <text x="315" y="234" class="note" text-anchor="middle">LibrePCB project</text>
+
+  <!-- JOINUS-D / L2SPICE -> LibrePCB -->
+  <line x1="400" y1="295" x2="232" y2="295" class="wire" marker-end="url(#arr)"/>
+  <text x="315" y="318" class="scr" text-anchor="middle">New Schematic…</text>
+  <text x="315" y="335" class="scr" text-anchor="middle">back-annotation</text>
+
+  <!-- JOINUS-D / L2SPICE -> simulators -->
+  <line x1="660" y1="215" x2="828" y2="215" class="wire" marker-end="url(#arr)"/>
+  <text x="745" y="205" class="scr" text-anchor="middle">netlist (.cir)</text>
+  <text x="745" y="234" class="note" text-anchor="middle">simulator selected</text>
+
+  <!-- simulators -> JOINUS-D / L2SPICE -->
+  <line x1="830" y1="295" x2="662" y2="295" class="wire" marker-end="url(#arr)"/>
+  <text x="745" y="318" class="scr" text-anchor="middle">results</text>
+  <text x="745" y="335" class="note" text-anchor="middle">plotted in the app</text>
+
+  <!-- analysis loop JOINUS-D <-> simulators -->
+  <path d="M600,352 L600,395 L925,395 L925,332" class="wire" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text x="762" y="416" class="scr" text-anchor="middle">margins · yield · optimisation</text>
+  <text x="762" y="433" class="note" text-anchor="middle">JOINUS-D: many runs on circuit variants</text>
+
+  <!-- simulators -> FrugalPlot -->
+  <line x1="1020" y1="250" x2="1158" y2="250" class="wire" marker-end="url(#arr)"/>
+  <text x="1090" y="240" class="scr" text-anchor="middle">result files</text>
+  <text x="1090" y="269" class="note" text-anchor="middle">from the workspace</text>
+
+  <!-- blocks -> workspaces -->
+  <line x1="125" y1="330" x2="125" y2="478" class="dash" marker-end="url(#arr)"/>
+  <text x="133" y="410" class="note">saves projects</text>
+  <line x1="500" y1="350" x2="500" y2="478" class="dash" marker-end="url(#arr)"/>
+  <text x="508" y="440" class="note">saves</text>
+
+  <!-- ===================================================== Blocks -->
+
+  <!-- LibrePCB + SuperLibre -->
+  <rect x="20" y="170" width="210" height="160" rx="8" class="ext"/>
+  <text x="125" y="198" class="bt" text-anchor="middle">LibrePCB</text>
+  <text x="125" y="219" class="bl" text-anchor="middle">schematic editor</text>
+  <rect x="36" y="238" width="178" height="76" rx="5" class="pkg"/>
+  <text x="125" y="262" class="bt2" text-anchor="middle">SuperLibre</text>
+  <text x="125" y="282" class="bl" text-anchor="middle">superconducting</text>
+  <text x="125" y="300" class="bl" text-anchor="middle">components &amp; commands</text>
+
+  <!-- JOINUS-D / L2SPICE -->
+  <rect x="400" y="150" width="260" height="200" rx="8" class="job"/>
+  <rect x="414" y="162" width="232" height="100" rx="5" class="pkg"/>
+  <text x="530" y="186" class="bt2" text-anchor="middle">JOINUS-D</text>
+  <text x="530" y="207" class="bl" text-anchor="middle">convert · simulate · back-annotate</text>
+  <text x="530" y="226" class="bl" text-anchor="middle">margins · yield · optimisation</text>
+  <text x="530" y="248" class="note" text-anchor="middle">digital circuit design</text>
+  <rect x="414" y="270" width="232" height="68" rx="5" class="pkg"/>
+  <text x="530" y="293" class="bt2" text-anchor="middle">L2SPICE</text>
+  <text x="530" y="313" class="bl" text-anchor="middle">convert · simulate · back-annotate</text>
+  <text x="530" y="330" class="note" text-anchor="middle">lightweight, quick checks</text>
+
+  <!-- Simulators -->
+  <rect x="830" y="170" width="190" height="160" rx="8" class="reg"/>
+  <text x="925" y="200" class="bt" text-anchor="middle">JSIM · JoSIM</text>
+  <text x="925" y="224" class="bl" text-anchor="middle">superconducting</text>
+  <text x="925" y="242" class="bl" text-anchor="middle">circuit simulators</text>
+  <text x="925" y="290" class="mono" text-anchor="middle">jsim_n · josim-cli</text>
+
+  <!-- FrugalPlot -->
+  <rect x="1160" y="170" width="180" height="160" rx="8" class="job"/>
+  <text x="1250" y="200" class="bt" text-anchor="middle">FrugalPlot</text>
+  <text x="1250" y="224" class="bl" text-anchor="middle">viewer for</text>
+  <text x="1250" y="242" class="bl" text-anchor="middle">simulation results</text>
+  <text x="1250" y="290" class="mono" text-anchor="middle">.csv · .dat · .txt</text>
+
+  <!-- Workspaces -->
+  <rect x="20" y="480" width="210" height="44" rx="6" class="src"/>
+  <text x="125" y="507" class="mono" text-anchor="middle">LibrePCB-Workspace</text>
+  <rect x="400" y="480" width="260" height="56" rx="6" class="src"/>
+  <text x="530" y="503" class="mono" text-anchor="middle">JOINUS-Workspace</text>
+  <text x="530" y="522" class="mono" text-anchor="middle">L2Spice-Workspace</text>
+
+  <!-- ===================================================== Legend -->
+  <rect x="700" y="482" width="18" height="14" rx="3" class="job"/>
+  <text x="726" y="494" class="bl">FrugalEDA application</text>
+  <rect x="890" y="482" width="18" height="14" rx="3" class="ext"/>
+  <text x="916" y="494" class="bl">third-party application</text>
+  <rect x="1090" y="482" width="18" height="14" rx="3" class="reg"/>
+  <text x="1116" y="494" class="bl">simulators</text>
+  <rect x="700" y="512" width="18" height="14" rx="3" class="src"/>
+  <text x="726" y="524" class="bl">workspace folder (your files, kept on uninstall)</text>
+  <line x1="700" y1="554" x2="740" y2="554" class="wire" marker-end="url(#arr)"/>
+  <text x="750" y="558" class="scr">data</text>
+  <text x="792" y="558" class="bl">what is exchanged, or action</text>
+  <line x1="1030" y1="554" x2="1070" y2="554" class="dash" marker-end="url(#arr)"/>
+  <text x="1080" y="558" class="bl">files saved in a workspace</text>
+
+  <text x="20" y="592" class="note">The three workspaces are linked from the FrugalEDA installation folder (LibrePCB-Workspace, JOINUS-Workspace, L2Spice-Workspace).</text>
+</svg>

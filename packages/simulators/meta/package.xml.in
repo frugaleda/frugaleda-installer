@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Rendered from package.xml.in by ci/scripts/render-meta.sh - do not edit package.xml.
+     The component name is the folder name (packages/<name>/meta), as QtIFW requires. -->
+<Package>
+    <DisplayName>Simulators: JSIM @JSIM_VERSION@ and JoSIM @JOSIM_VERSION@</DisplayName>
+    <Description>Installs the JSIM @JSIM_VERSION@ and JoSIM @JOSIM_VERSION@ SPICE simulators for superconducting circuits (FrugalEDA/simulators). Required by JOINUS-D and L2SPICE.</Description>
+    <Version>@INSTALLER_VERSION@</Version>
+    <ReleaseDate>@RELEASE_DATE@</ReleaseDate>
+    <Default>true</Default>
+    <Script>installscript.qs</Script>
+    <SortingPriority>60</SortingPriority>
+    <Licenses>
+        <License name="JSIM copyright" file="license-jsim-copyright.txt"/>
+        <License name="JoSIM licence (MIT)" file="license-josim-mit.txt"/>
+    </Licenses>
+</Package>

@@ -1,0 +1,96 @@
+# FrugalEDA installer — component manifest (SINGLE SOURCE OF TRUTH)
+#
+# Read by GitLab CI (include:) AND by the local build scripts
+# (ci/scripts/load-components.sh parses the `KEY: "value"` lines below).
+#
+# Version pinning rules
+# ---------------------
+#   * <NAME>_VERSION = "vX.Y" or "vX.Y.Z"  -> that exact registry version.
+#   * <NAME>_VERSION = ""                  -> latest version published in the registry.
+#   * Any key can be overridden at run time:
+#       - CI:    Run pipeline form, or `git push -o ci.variable="L2SPICE_VERSION=v0.9.0"`
+#       - local: environment, e.g. `L2SPICE_VERSION=v0.9.0 ./build-installer.sh`
+#     (environment / pipeline variables take precedence over this file).
+#   * <NAME>_LOCAL = path to a local archive or directory -> skips the registry
+#     download for that component (development only, never set in CI).
+#
+# Registry asset naming contract (per platform <p>):
+#   apps        <pkg>-<version>-<p>.zip (macOS / Windows), <pkg>-<version>-<p>.tar.gz (Linux, portable)
+#   simulators  jsim-<version>-<p>.tar.gz, josim-<version>-<p>.tar.gz
+#   superlibre  superlibre-<version>.zip (platform independent)
+#   librepcb    see LIBREPCB_SOURCE below
+#
+# Copyright (C) 2025-2026 SEFIRA.
+# SPDX-License-Identifier: Apache-2.0
+# Developed by the FrugalEDA team at SEFIRA
+
+variables:
+  # --- Platforms built by the release pipeline --------------------------------
+  FRUGALEDA_PLATFORMS: "macos-arm64 macos-x64 windows-x64 ubuntu2404-x64 ubuntu2404-arm64 centos9-x64 centos9-arm64"
+
+  # --- Installer's own package registry (this project) ------------------------
+  PACKAGE_REGISTRY_INSTALLER_NAME: "frugaleda-installer"
+
+  # --- Build tools -----------------------------------------------------------
+  # makeself packs the Linux arm64 shell installer (ci/scripts/build-shell-installer.sh);
+  # checksum of makeself-<v>.run from https://github.com/megastep/makeself/releases
+  MAKESELF_VERSION: "2.7.1"
+  MAKESELF_SHA256:  "42f51a114ff671623e689ac4b74c444e9fc5bf8906dd88c82dc9e04e0b3938d1"
+  # PortableGit (Git for Windows, portable) provides bash + the Unix tools the
+  # shared staging scripts need on the Windows runner, whose own git has no
+  # Git-Bash (seen on CI 2026-10-02). SHA-256 from the release notes of
+  # https://github.com/git-for-windows/git/releases (checked against the file).
+  PORTABLEGIT_URL:    "https://github.com/git-for-windows/git/releases/download/v2.56.0.windows.1/PortableGit-2.56.0-64-bit.7z.exe"
+  PORTABLEGIT_SHA256: "eceb5e061aa90df2f69ddd3e90f0030e1b8037a7829934bc40e4be1caa1accc1"
+
+  # --- LibrePCB ---------------------------------------------------------------
+  # LIBREPCB_SOURCE: "upstream" = download.librepcb.org (official binaries)
+  #                  "mirror"   = this project's generic registry LIBREPCB_MIRROR_PACKAGE
+  #                               (filled by the mirror job, includes the linux-arm64 build)
+  LIBREPCB_VERSION:        "2.1.1"
+  LIBREPCB_DATA_VERSION:   "2"          # <workspace>/data/.librepcb-data format written when creating a workspace
+  LIBREPCB_SOURCE:         "upstream"
+  LIBREPCB_UPSTREAM_URL:   "https://download.librepcb.org/releases"
+  LIBREPCB_MIRROR_PROJECT: "frugaleda%2Ffrugaleda-installer-gitlab-try"
+  LIBREPCB_MIRROR_PACKAGE: "librepcb-mirror"
+  # linux-aarch64 has no official binary: built from source by
+  # build:librepcb:linux-arm64 (ci/scripts/build-librepcb-arm64.sh), on CentOS
+  # Stream 9 so that its glibc 2.34 baseline serves BOTH ubuntu2404-arm64 and
+  # centos9-arm64 (same approach as upstream's EL-built x86_64 tarball).
+  LIBREPCB_GIT_URL:            "https://github.com/LibrePCB/LibrePCB.git"   # checked out at tag LIBREPCB_VERSION
+  LIBREPCB_RUST_VERSION:       "1.89.0"   # Rust toolchain pinned by upstream's own CI for 2.1.x (ci/install_dependencies.sh)
+  LIBREPCB_ARM64_OPENCASCADE:  "ON"       # ON = STEP/3D features (OCCT built from source, below); OFF = without
+  # OCCT is not packaged for CentOS Stream 9 / CRB / EPEL 9 on aarch64:
+  # built from source with upstream LibrePCB's own recipe (ci/install_occ.sh at the tag)
+  # same version and checksum as upstream's CI pins, i.e. the OCCT of the official x86_64 tarball.
+  # Never 7.8.0 (rejected by LibrePCB).
+  LIBREPCB_OCCT_TAG:           "V7_9_1"
+  LIBREPCB_OCCT_SHA256:        "de442298cd8860f5580b01007f67f0ecd0b8900cfa4da467fa3c823c2d1a45df"
+
+  # --- SuperLibre (LibrePCB library of superconductor components) -------------
+  SUPERLIBRE_VERSION: "v0.3"
+  SUPERLIBRE_PROJECT: "frugaleda%2Fsuperlibre"
+  SUPERLIBRE_PACKAGE: "superlibre"
+
+  # --- JOINUS-D ---------------------------------------------------------------
+  JOINUSD_VERSION: "v3.1.2"
+  JOINUSD_PROJECT: "frugaleda%2Fjoinus-d"
+  JOINUSD_PACKAGE: "joinus-d-app"
+
+  # --- L2SPICE ----------------------------------------------------------------
+  L2SPICE_VERSION: "v0.9.2"
+  L2SPICE_PROJECT: "frugaleda%2Fl2spice"
+  L2SPICE_PACKAGE: "l2spice-app"
+
+  # --- FrugalPlot application -------------------------------------------------
+  FRUGALPLOT_VERSION: "v1.2.2"
+  FRUGALPLOT_PROJECT: "frugaleda%2Ffrugalplot"
+  FRUGALPLOT_PACKAGE: "frugalplot-app"
+
+  # --- Simulators -------------------------------------------------------------
+  JSIM_VERSION:  "v2.1"
+  JSIM_PROJECT:  "frugaleda%2FJSIM"
+  JSIM_PACKAGE:  "JSIM-2026"
+  JOSIM_VERSION: "v2.7"
+  JOSIM_PROJECT: "frugaleda%2Fjosim"
+  JOSIM_PACKAGE: "josim"

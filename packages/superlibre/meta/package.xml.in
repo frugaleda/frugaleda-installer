@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Rendered from package.xml.in by ci/scripts/render-meta.sh - do not edit package.xml.
+     The component name is the folder name (packages/<name>/meta), as QtIFW requires. -->
+<Package>
+    <DisplayName>SuperLibre library @SUPERLIBRE_VERSION@</DisplayName>
+    <Description>Installs the SuperLibre library of superconductor components (@SUPERLIBRE_FOLDER@) into your LibrePCB workspace, and keeps a reference copy in the FrugalEDA folder.</Description>
+    <Version>@SUPERLIBRE_VERSION_NUM@</Version>
+    <ReleaseDate>@RELEASE_DATE@</ReleaseDate>
+    <Default>true</Default>
+    <Script>installscript.qs</Script>
+    <SortingPriority>80</SortingPriority>
+    <UserInterfaces>
+        <UserInterface>InstallationSummaryPage.ui</UserInterface>
+    </UserInterfaces>
+    <Licenses>
+        <License name="SuperLibre licence (CC0 1.0)" file="license-superlibre.txt"/>
+    </Licenses>
+</Package>

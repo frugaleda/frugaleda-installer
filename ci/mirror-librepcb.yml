@@ -1,0 +1,164 @@
+# FrugalEDA installer — LibrePCB mirror (design §5)
+#
+# LibrePCB is not hosted on GitLab. This mirrors the official release binaries
+# into this project's own generic package registry (librepcb-mirror/<v>/) so
+# every FrugalEDA component still comes from GitLab, pinned and checksummed.
+# Runs once per LibrePCB version; every installer build job then downloads
+# from the mirror (LIBREPCB_SOURCE=mirror) instead of download.librepcb.org.
+#
+# build:librepcb:linux-arm64 + test:librepcb:{ubuntu2404,centos9}-arm64: LibrePCB ships no
+# official linux-aarch64 binary, so that one is built from source (see below).
+#
+# Copyright (C) 2025-2026 SEFIRA.
+# SPDX-License-Identifier: Apache-2.0
+# Developed by the FrugalEDA team at SEFIRA
+
+mirror:librepcb:
+  stage: mirror
+  tags:
+    - saas-linux-medium-amd64
+  image: ubuntu:24.04
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - ci/components.yml
+      when: on_success
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+    - when: never
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y --no-install-recommends curl ca-certificates
+  script:
+    - ci/scripts/mirror-librepcb.sh
+
+# LibrePCB has no official linux-aarch64 binary: built from the upstream tag
+# (ci/scripts/build-librepcb-arm64.sh) and published to the same
+# librepcb-mirror registry. Built on CentOS Stream 9 so one tarball serves
+# both arm64 distros (glibc 2.34 baseline), with OpenCASCADE built from
+# source (upstream's recipe); test:librepcb:ubuntu2404-arm64 and
+# test:librepcb:centos9-arm64 then check that tarball on both distros through
+# the installer's own staging path.
+#
+# Test from a branch like the platform jobs: tag vX.Y[.Z]-librepcb-arm64 on the
+# commit to test (delete + recreate the tag after every CI fix); such a tag
+# always rebuilds and re-publishes (LIBREPCB_ARM64_REBUILD=1 set by the rule),
+# otherwise test:librepcb would check an older published tarball. On the
+# default branch both jobs are manual, and an already published tarball makes
+# the build job exit early unless LIBREPCB_ARM64_REBUILD=1 (pipeline variable).
+build:librepcb:linux-arm64:
+  stage: mirror
+  tags:
+    - saas-linux-medium-arm64
+  image: quay.io/centos/centos:stream9
+  timeout: 3h            # OCCT + full C++ / Rust (Slint) build on a medium arm64 runner
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /-librepcb-arm64$/'
+      when: on_success
+      variables:
+        LIBREPCB_ARM64_REBUILD: "1"   # a test tag tests THIS commit's build, never an older published tarball
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+    - when: never
+  before_script:
+    - cat /etc/os-release; uname -m; nproc; free -g || true
+    # The container image restricts RPM to C.utf8 language files (%_install_langs),
+    # which drops every %lang file — i.e. all qtbase_*.qm of qt6-qttranslations.
+    # Lift it before installing anything (a later macros file overrides the image's).
+    - cat /etc/rpm/macros.image-language-conf 2>/dev/null || true
+    - echo '%_install_langs all' > /etc/rpm/macros.zz-install-langs
+    - dnf -y install dnf-plugins-core
+    - dnf config-manager --set-enabled crb
+    - dnf -y install epel-release
+    - dnf -y --setopt=tsflags= install
+        gcc gcc-c++ cmake ninja-build git file binutils findutils tar gzip which
+        qt6-qtbase-devel qt6-qtsvg-devel qt6-qttools-devel qt6-qttranslations qt6-qtimageformats
+        mesa-libGL-devel mesa-libGLU-devel fontconfig-devel freetype-devel libxkbcommon-devel
+        openssl-devel zlib-devel
+        xorg-x11-server-Xvfb patchelf
+      # --setopt=tsflags=: the image's dnf.conf sets tsflags=nodocs, which drops
+      # %doc files — the fallback source of licence files for packages without
+      # %license (build-librepcb-arm64.sh copies them into share/doc/).
+      # qt6-qttranslations: Qt's own qtbase_*.qm, deployed by linuxdeploy-plugin-qt
+      # into translations/ as in the official tarball (without it that folder is missing).
+      # qt6-qtimageformats: icns/tga/tiff/wbmp/webp image plugins, as in the official tarball.
+      # Xvfb: start-up checks of the bundle (only the xcb platform plugin is shipped, like upstream).
+      # patchelf: RUNPATH normalisation of the bundle after linuxdeploy (EPEL).
+      # curl: the base image's curl-minimal is enough (the full curl package conflicts with it).
+      # OpenCASCADE: not packaged for aarch64 in CS9/CRB/EPEL 9 -> built from source by
+      # build-librepcb-arm64.sh when LIBREPCB_ARM64_OPENCASCADE=ON; its build only needs the toolchain above.
+    - 'echo "Qt6: $(rpm -q qt6-qtbase-devel); _install_langs=$(rpm --eval %_install_langs)"'
+  script:
+    - ci/scripts/build-librepcb-arm64.sh
+
+# Checks the PUBLISHED tarball on each arm64 target distro, exactly as an
+# installer build will get it: ci/scripts/stage-payload.sh (mirror source,
+# checksum file name, layout normalisation), then
+# ci/scripts/check-librepcb-bundle.sh (no missing library, GUI start-up under
+# Xvfb, every bundled library loaded from the bundle — the same check the
+# build job runs before publishing). The runtime packages of each job are
+# what a minimal container lacks compared with a desktop install: the system
+# libraries linuxdeploy deliberately does NOT bundle (GL, X11/xcb, SM/ICE,
+# fontconfig, freetype, harfbuzz, dbus, xkbcommon; upstream's x86_64 tarball
+# excludes the same). They are the Linux arm64 runtime prerequisites of the
+# installer; the ldd dump names anything missing.
+.test-librepcb-arm64:
+  stage: mirror
+  tags:
+    - saas-linux-medium-arm64
+  needs:
+    - job: build:librepcb:linux-arm64
+      artifacts: false
+  variables:
+    LIBREPCB_SOURCE: "mirror"
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /-librepcb-arm64$/'
+      when: on_success
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
+    - when: never
+  script:
+    - ci/scripts/stage-payload.sh --platform "$PLATFORM" --only librepcb
+    - file packages/librepcb/data/LibrePCB/bin/librepcb
+    - ci/scripts/check-librepcb-bundle.sh packages/librepcb/data/LibrePCB
+
+test:librepcb:ubuntu2404-arm64:
+  extends: .test-librepcb-arm64
+  image: ubuntu:24.04
+  variables:
+    PLATFORM: "ubuntu2404-arm64"
+  before_script:
+    - cat /etc/os-release; uname -m
+    - apt-get update -qq
+    - apt-get install -y --no-install-recommends
+        curl ca-certificates file xvfb
+        libgl1 libegl1 libopengl0 libglx0 libx11-6 libx11-xcb1 libxcb1
+        libfontconfig1 libfreetype6 libharfbuzz0b libdbus-1-3 libxkbcommon0 libxkbcommon-x11-0
+
+# Two passes on CentOS Stream 9: first on a minimal system (runtime
+# prerequisites), then with the distro's own Qt 6 installed (EPEL
+# qt6-qtbase-gui, same 6.6.2 as the bundle, in /usr/lib64): the bundle must
+# still load only its own Qt — the case a CentOS desktop with Qt apps presents.
+test:librepcb:centos9-arm64:
+  extends: .test-librepcb-arm64
+  image: quay.io/centos/centos:stream9
+  variables:
+    PLATFORM: "centos9-arm64"
+  before_script:
+    - cat /etc/os-release; uname -m
+    - dnf -y install
+        file xorg-x11-server-Xvfb
+        mesa-libGL mesa-libEGL libglvnd-opengl libX11 libX11-xcb libxcb libSM libICE
+        fontconfig freetype harfbuzz dbus-libs libxkbcommon libxkbcommon-x11 dejavu-sans-fonts
+      # curl: the base image's curl-minimal is enough (the full curl package conflicts with it).
+  script:
+    - !reference [.test-librepcb-arm64, script]
+    - dnf -y install dnf-plugins-core
+    - dnf config-manager --set-enabled crb
+    - dnf -y install epel-release
+    - dnf -y install qt6-qtbase-gui
+    - 'echo "system Qt now present: $(rpm -q qt6-qtbase-gui)"'
+    - ci/scripts/check-librepcb-bundle.sh packages/librepcb/data/LibrePCB

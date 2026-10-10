@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+#
+# uninstall.sh — removes a FrugalEDA installation made by the shell installer
+# (Linux arm64). Installed as <installation folder>/uninstall.sh by install.sh;
+# rendered from uninstall.sh.in by ci/scripts/render-meta.sh.
+#
+# Same behaviour as the QtIFW maintenance tool: removes the
+# installation folder, the applications-menu entries and the FrugalEDA.ini
+# keys the installer wrote (read from <folder>/.frugaleda/manifest); keeps
+# every workspace, including the SuperLibre library copied into the LibrePCB
+# workspace.
+#
+# Usage:  <installation folder>/uninstall.sh [--yes]
+#
+# Copyright (C) 2025-2026 SEFIRA.
+# SPDX-License-Identifier: Apache-2.0
+# Developed by the FrugalEDA team at SEFIRA
+
+set -euo pipefail
+
+# Everything runs inside main(), called on the last line: bash has then read
+# the whole script, which deletes itself together with the folder.
+main() {
+    local prefix manifest kind value file section key ws lib
+    prefix=$(cd "$(dirname "$0")" && pwd)
+    manifest="$prefix/.frugaleda/manifest"
+    [ -f "$manifest" ] || { echo "ERROR: $prefix is not a FrugalEDA installation (no .frugaleda/manifest)" >&2; exit 1; }
+    # shellcheck source=lib.sh
+    source "$prefix/.frugaleda/lib.sh"
+
+    FE_YES=0
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --yes|-y)  FE_YES=1; shift ;;
+            -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+            *) fe_die "unknown option '$1' (see --help)" ;;
+        esac
+    done
+    export FE_YES
+    case "$prefix" in
+        /|"$HOME") fe_die "refusing to delete '$prefix'" ;;
+    esac
+    if [ "$FE_YES" = 0 ] && ! { : </dev/tty; } 2>/dev/null; then
+        fe_die "no terminal to confirm: run it from a terminal, or with --yes"
+    fi
+
+    ws=$(sed -n 's/^workspace=//p' "$manifest" | sed -n 1p)
+    lib=$(sed -n 's/^library=//p' "$manifest" | sed -n 1p)
+
+    fe_say "FrugalEDA @INSTALLER_VERSION@ uninstaller"
+    fe_say "The folder ${prefix} will be deleted entirely, including everything it contains."
+    fe_say "Your LibrePCB, L2SPICE and JOINUS-D workspaces are kept, including the SuperLibre library installed in the LibrePCB workspace."
+    ask_yn "Uninstall FrugalEDA?" n || { fe_say "Nothing removed."; exit 0; }
+
+    while IFS='=' read -r kind value; do
+        case "$kind" in
+            desktop)
+                rm -f "$value" ;;
+            ini)
+                file=${value%%|*}; value=${value#*|}; section=${value%%|*}; key=${value#*|}
+                ini_unset "$file" "$section" "$key" || fe_warn "cannot remove ${section}/${key} from ${file}" ;;
+        esac
+    done < "$manifest"
+    command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q "$FE_APPS_DIR" 2>/dev/null || true
+
+    rm -rf "${prefix:?}" || fe_die "cannot delete ${prefix} completely"
+
+    fe_say "FrugalEDA has been uninstalled."
+    fe_say "Your LibrePCB, L2SPICE and JOINUS-D workspaces and personal files have been preserved."
+    if [ -n "$lib" ]; then
+        fe_say "The SuperLibre library was left in the LibrePCB workspace; if you no longer want it, delete the folder:"
+        fe_say "  ${lib}"
+    elif [ -n "$ws" ]; then
+        fe_say "LibrePCB workspace (kept):  ${ws}"
+    fi
+    fe_say "Thank you for using FrugalEDA."
+}
+
+main "$@"; exit $?

@@ -1,0 +1,79 @@
+/*
+ * Component "core" - always installed.
+ * (this file is rendered from installscript.qs.in by ci/scripts/render-meta.sh)
+ *
+ * Writes the [install] section of FrugalEDA.ini, the per-user contract file
+ * read by the FrugalEDA applications (L2SPICE, JOINUS-D):
+ *     macOS/Linux  ~/.config/FrugalEDA/FrugalEDA.ini
+ *     Windows      %APPDATA%\FrugalEDA\FrugalEDA.ini
+ * Other components add their own sections (simulators, librepcb). The
+ * "Settings" operation writes INI format, creates the folder, and on uninstall
+ * removes the keys (and the file once empty).
+ *
+ * Its data (staged from readme/ by stage-payload.sh) is the "Getting started"
+ * guide, extracted at the top of the FrugalEDA folder: README.html, README.md,
+ * assets/, with the installer licence and notice (LICENSE.txt, NOTICE.txt).
+ *
+ * Also creates, in the FrugalEDA folder, a link to the workspace of each
+ * selected application (symlink on macOS/Linux, Explorer shortcut on Windows):
+ *     LibrePCB-Workspace -> workspace resolved by controller.qs
+ *     JOINUS-Workspace   -> ~/JOINUS-Workspace   (created by JOINUS-D on first launch)
+ *     L2Spice-Workspace  -> ~/L2Spice-Workspace  (created by L2SPICE on first launch)
+ * A link may point to a folder that does not exist yet; it becomes valid once
+ * the application has run. Links are removed on uninstall.
+ *
+ * Copyright (C) 2025-2026 SEFIRA.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+function Component() {}
+
+// Named per-component: QtIFW evaluates all component scripts in one shared JS
+// engine, so a plain "iniSet" here would collide with other components'
+// same-named (and differently-signed) helpers, silently breaking whichever
+// loads last (observed: simulators' Settings operations were dropped this way).
+function coreIniSet(key, value) {
+    component.addOperation("Settings",
+        "path=" + installer.value("frugaleda.configFile"),
+        "method=set", "key=" + key, "value=" + value);
+}
+
+function componentSelected(name) {
+    var c = installer.componentByName(name);
+    return c !== null && c.installationRequested();
+}
+
+// Link <root>/<linkName> -> <target> (folder), removed on uninstall.
+function workspaceLink(root, linkName, target) {
+    var link = root + "/" + linkName;
+    if (systemInfo.kernelType === "winnt") {
+        var win = function (p) { return p.replace(/\//g, "\\"); };
+        var ps = "$s = (New-Object -ComObject WScript.Shell).CreateShortcut('" + win(link) + ".lnk'); " +
+                 "$s.TargetPath = 'explorer.exe'; $s.Arguments = '\"" + win(target) + "\"'; $s.Save()";
+        component.addOperation("Execute", "powershell.exe", "-NoProfile", "-Command", ps,
+            "errormessage=Failed to create the " + linkName + " shortcut.",
+            "UNDOEXECUTE", "cmd.exe", "/C", "del", "/Q", win(link) + ".lnk");
+    } else {
+        component.addOperation("Execute", "ln", "-sfn", target, link,
+            "errormessage=Failed to create the " + linkName + " link.",
+            "UNDOEXECUTE", "rm", "-f", link);
+    }
+}
+
+Component.prototype.createOperations = function () {
+    component.createOperations();
+    var root = installer.value("TargetDir").replace(/\\/g, "/");
+    var home = installer.value("HomeDir");
+    coreIniSet("install/root", root);
+    coreIniSet("install/version", installer.value("ProductVersion"));
+    // Rendered at build time: the macOS installer binary is x86_64 and runs under
+    // Rosetta on Apple Silicon, so systemInfo.currentCpuArchitecture would lie.
+    coreIniSet("install/platform", "@PLATFORM@");
+
+    var ws = installer.value("librepcb.workspacePath");
+    if ((componentSelected("librepcb") || componentSelected("superlibre")) && ws && ws !== "") {
+        workspaceLink(root, "LibrePCB-Workspace", ws);
+    }
+    if (componentSelected("joinusd")) workspaceLink(root, "JOINUS-Workspace", home + "/JOINUS-Workspace");
+    if (componentSelected("l2spice")) workspaceLink(root, "L2Spice-Workspace", home + "/L2Spice-Workspace");
+};

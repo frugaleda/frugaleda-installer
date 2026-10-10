@@ -1,64 +1,104 @@
+# FrugalEDA Installer — Main CI/CD Pipeline
+#
+# Builds one FrugalEDA installer per platform, every component fetched from a
+# GitLab release / generic package registry (see INSTALLER_v1_DESIGN.md).
+#
+# Tagging (phase 2 onward)
+# ------------------------
+#   vX.Y[.Z]-release      -> build all 7 platforms + create the release
+#   vX.Y[.Z]-<platform>   -> single-platform test build (no release)
+#
+# where <platform> is one of: macos-arm64, macos-x64, windows-x64,
+# ubuntu2404-x64, ubuntu2404-arm64, centos9-x64, centos9-arm64.
+#
+#   vX.Y[.Z]-librepcb-arm64 -> test the LibrePCB linux-aarch64 build + its
+#                              check (ci/mirror-librepcb.yml), no installer
+#
+# Otherwise the mirror stage is not tag-driven (design §5): it runs manually,
+# or (mirror:librepcb) automatically when ci/components.yml changes, on the
+# default branch.
+#
+# All 7 platforms are wired: QtIFW installers for macos-arm64, macos-x64,
+# windows-x64 (phase 2), ubuntu2404-x64, centos9-x64 (phase 3); the makeself
+# shell installer for ubuntu2404-arm64, centos9-arm64 (phase 4 — Qt ships no
+# Installer Framework for linux-arm64; design §8), each tested on its distro
+# before upload. create_release:installer checks for all 7 platform artifacts
+# (design §10).
+#
+# Copyright (C) 2025-2026 SEFIRA.
+# SPDX-License-Identifier: Apache-2.0
+# Developed by the FrugalEDA team at SEFIRA
+
+include:
+  - local: 'ci/components.yml'
+  - local: 'ci/mirror-librepcb.yml'
+  - local: 'ci/platforms/macos-arm64.yml'
+  - local: 'ci/platforms/macos-x64.yml'
+  - local: 'ci/platforms/windows-x64.yml'
+  - local: 'ci/platforms/ubuntu2404-x64.yml'
+  - local: 'ci/platforms/centos9-x64.yml'
+  - local: 'ci/platforms/ubuntu2404-arm64.yml'
+  - local: 'ci/platforms/centos9-arm64.yml'
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+(\.[0-9]+)?-(release|macos-arm64|macos-x64|windows-x64|ubuntu2404-x64|ubuntu2404-arm64|centos9-x64|centos9-arm64|librepcb-arm64)$/'
+      when: always
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: always
+    - when: never
+
 stages:
- # - upload
+  - mirror
+  - build     # 7 installer jobs (5 QtIFW + 2 linux-arm64 shell installers, tested before upload)
   - release
 
-# Job to upload files in the Package Registry
-# upload_artifacts:
-#   stage: upload
-#   image: curlimages/curl:latest
-#   script:
-#     - echo "Upload .zip files in the Package Registry"
-#     # Upload of each .zip file
-#     - |
-#       for file in releases/*.zip; do
-#         filename=$(basename "$file")
-#         echo "Upload de $filename..."
-#         curl --header "JOB-TOKEN: $CI_JOB_TOKEN" \
-#              --upload-file "$file" \
-#              "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/executables/${CI_COMMIT_TAG}/$filename"
-#       done
-#   rules:
-#     - if: $CI_COMMIT_TAG  # is only executed on a tag
-#   artifacts:
-#     paths:
-#       - releases/*.zip
-#     expire_in: 1 week
-
-# Job to create the release with links towards zip files
-# NOTE: Source code (zip and tar.gz) is AUTOMATICALLY added by GitLab
-create_release:
+# ---------------------------------------------------------------------------
+# Release — FrugalEDA installer (all 7 platforms, design §10)
+# ---------------------------------------------------------------------------
+create_release:installer:
   stage: release
   image: registry.gitlab.com/gitlab-org/release-cli:latest
-#  needs:
-#    - job: upload_artifacts
-  script:
-    - echo "Creating release $CI_COMMIT_TAG"
-  release:
-    tag_name: '$CI_COMMIT_TAG'
-    name: 'FrugalEDA installers $CI_COMMIT_TAG'
-    description: 'Release of FrugalEDA installers version $CI_COMMIT_TAG. Download the executables above for your platform. Source code is included in the archives.'  
-
-    assets:
-      links:
-        # ========================================
-        # Executables (.zip)
-        # ========================================  
-        - name: '🍎 FrugalEDA macosx sequioa 15.6 arm v0.2'
-          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/executables/${CI_COMMIT_TAG}/FrugalEDA-macosx-sequioa-15.6-arm-v0.2.zip'
-          link_type: 'package'
-
-        - name: '🍎 FrugalEDA macosx sonoma 14.x intel v0.2'
-          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/executables/${CI_COMMIT_TAG}/FrugalEDA-macosx-sonoma-14.x-intel-v0.2.zip'
-          link_type: 'package'
-
-        - name: '🐧 FrugalEDA ubuntu 24.04 aarch64 v0.2.run'
-          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/executables/${CI_COMMIT_TAG}/FrugalEDA-ubuntu-24.04-aarch64-v0.2.run.zip'
-          link_type: 'package'
-
-        - name: '🪟 FrugalEDA windows11 v0.2.exe'
-          url: '${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/executables/${CI_COMMIT_TAG}/FrugalEDA-windows11-v0.2.exe.zip'
-          link_type: 'package'      
-        
   rules:
-    - if: $CI_COMMIT_TAG  # Runs only on a tag
-  
+    - if: '$CI_COMMIT_TAG =~ /-release$/'
+      when: on_success
+    - when: never
+  before_script:
+    - apk add --no-cache curl bash
+  script:
+    - |
+      set -e
+      VER=$(echo "$CI_COMMIT_TAG" | sed -E 's/-release$//')   # vX.Y or vX.Y.Z
+      BASE="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/${PACKAGE_REGISTRY_INSTALLER_NAME}/${VER}"
+      echo "Verifying installer packages for ${VER}"
+      LINKS=""
+      for P in $FRUGALEDA_PLATFORMS; do
+        case "$P" in
+          macos-*)   EXT=zip ;;
+          windows-*) EXT=exe ;;
+          *)         EXT=run ;;
+        esac
+        PKG="frugaleda-installer-${VER}-${P}.${EXT}"
+        CODE=$(curl -s -o /dev/null -w "%{http_code}" --header "JOB-TOKEN: ${CI_JOB_TOKEN}" "${BASE}/${PKG}")
+        [ "$CODE" = "200" ] || { echo "ERROR: missing ${PKG} (HTTP ${CODE})"; exit 1; }
+        LINKS="$LINKS --assets-link {\"name\":\"installer-${P}\",\"url\":\"${BASE}/${PKG}\",\"link_type\":\"package\"}"
+        LINKS="$LINKS --assets-link {\"name\":\"checksum-${P}\",\"url\":\"${BASE}/checksums-${P}.txt\",\"link_type\":\"other\"}"
+      done
+      echo "All 7 installer packages verified — creating release"
+
+      # Bill of materials for the description: component versions are the
+      # same across platforms (pinned in ci/components.yml), so one BOM
+      # (macos-arm64) is enough to list them.
+      BOM_TEXT=""
+      if curl -fsSL --header "JOB-TOKEN: ${CI_JOB_TOKEN}" -o bom.txt "${BASE}/bom-macos-arm64.txt"; then
+        BOM_TEXT=$(awk -F'\t' '{print "- "$1": "$2}' bom.txt)
+      fi
+
+      release-cli create \
+        --name "FrugalEDA ${VER}" \
+        --tag-name "$CI_COMMIT_TAG" \
+        --description "FrugalEDA installer ${VER} — offline installer bundling LibrePCB, SuperLibre, JOINUS-D, L2SPICE, FrugalPlot and the JSIM/JoSIM simulators. macOS (arm64/x64): zipped .app. Windows x64: .exe. Linux x64 (Ubuntu 24.04 / CentOS 9): .run (graphical, Qt Installer Framework). Linux arm64 (Ubuntu 24.04 / CentOS 9): .run (terminal installer; ./<file>.run -- --help).
+
+      Components:
+      ${BOM_TEXT}" \
+        $LINKS

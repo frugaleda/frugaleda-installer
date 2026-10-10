@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Rendered from package.xml.in by ci/scripts/render-meta.sh - do not edit package.xml.
+     The component name is the folder name (packages/<name>/meta), as QtIFW requires. -->
+<Package>
+    <DisplayName>SPICE examples</DisplayName>
+    <Description>Installs a set of SPICE example netlists in FrugalEDA/Examples. (LibrePCB and JOINUS-D example projects are provided by the applications themselves in their workspaces.)</Description>
+    <Version>@INSTALLER_VERSION@</Version>
+    <ReleaseDate>@RELEASE_DATE@</ReleaseDate>
+    <Default>true</Default>
+    <SortingPriority>40</SortingPriority>
+</Package>

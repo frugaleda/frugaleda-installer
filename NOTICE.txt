@@ -1,0 +1,21 @@
+FrugalEDA installer
+Copyright 2025-2026 SEFIRA
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE.txt).
+
+Trademarks and logo
+-------------------
+The FrugalEDA name and the FrugalEDA logo are trademarks of SEFIRA.
+They are NOT licensed under the Apache License, Version 2.0: all rights reserved.
+They may only be used unmodified, to refer to the FrugalEDA project. Forks and
+derivative works must replace them with their own name and logo.
+
+In the source repository, the logo is contained in the following files
+(permitted uses detailed in config/LOGO-LICENSE.txt):
+  config/logo.png
+  config/installer-window.png
+  config/installer.icns
+  config/installer.ico
+
+Each component installed by the FrugalEDA installer keeps its own licence,
+shown during installation.

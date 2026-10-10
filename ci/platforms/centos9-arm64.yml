@@ -1,0 +1,58 @@
+# FrugalEDA installer CI/CD — CentOS Stream 9 arm64
+#
+# Qt ships no Installer Framework for linux-arm64: the installer is the
+# makeself shell installer built from the same staged payload as the QtIFW ones
+# LibrePCB comes from this project's mirror registry (LIBREPCB_SOURCE=mirror):
+# its linux-aarch64 build is ours (ci/mirror-librepcb.yml), there is no upstream one.
+#
+# The .run is tested on this distro BEFORE it is uploaded
+# (ci/scripts/test-shell-installer.sh: install, LibrePCB start-up, reinstall,
+# uninstall). The runtime packages below are what a minimal CentOS Stream 9
+# container needs for the applications — the system libraries the bundles
+# leave to the distribution (GL, X11/xcb, SM/ICE, fontconfig, freetype,
+# harfbuzz, dbus, xkbcommon), i.e. the documented runtime prerequisites of
+# this platform; Xvfb is for the LibrePCB start-up check only.
+#
+# Copyright (C) 2025-2026 SEFIRA.
+# SPDX-License-Identifier: Apache-2.0
+# Developed by the FrugalEDA team at SEFIRA
+
+.centos9-arm64-installer-base:
+  tags:
+    - saas-linux-medium-arm64
+  image: quay.io/centos/centos:stream9
+  variables:
+    PLATFORM: "centos9-arm64"
+    LIBREPCB_SOURCE: "mirror"
+  before_script:
+    - cat /etc/os-release; uname -m
+    - dnf -y install
+        unzip xorg-x11-server-Xvfb
+        mesa-libGL mesa-libEGL libglvnd-opengl libX11 libX11-xcb libxcb libSM libICE
+        fontconfig freetype harfbuzz dbus-libs libxkbcommon libxkbcommon-x11 dejavu-sans-fonts
+      # unzip: SuperLibre archive (stage-payload.sh). curl: the image's
+      # curl-minimal is enough (the full curl package conflicts with it).
+      # Runtime list: same as test:librepcb:centos9-arm64 (ci/mirror-librepcb.yml).
+    - source ci/scripts/ci-version.sh
+
+build:installer:centos9-arm64:
+  extends: .centos9-arm64-installer-base
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /-release$/'
+      when: on_success
+    - if: '$CI_COMMIT_TAG =~ /-centos9-arm64$/'
+      when: on_success
+    - when: never
+  script:
+    - ci/scripts/stage-payload.sh --platform "$PLATFORM"
+    - ci/scripts/build-shell-installer.sh --platform "$PLATFORM"
+    - ci/scripts/test-shell-installer.sh "dist/frugaleda-installer-${VERSION_ONLY}-${PLATFORM}.run"
+    - ci/scripts/ci-upload.sh "$PACKAGE_REGISTRY_INSTALLER_NAME" "$VERSION_ONLY" "frugaleda-installer-${VERSION_ONLY}-${PLATFORM}.run" "dist/frugaleda-installer-${VERSION_ONLY}-${PLATFORM}.run"
+    - ci/scripts/ci-upload.sh "$PACKAGE_REGISTRY_INSTALLER_NAME" "$VERSION_ONLY" "checksums-${PLATFORM}.txt" "dist/checksums-${PLATFORM}.txt"
+    - ci/scripts/ci-upload.sh "$PACKAGE_REGISTRY_INSTALLER_NAME" "$VERSION_ONLY" "bom-${PLATFORM}.txt" "dist/bom-${PLATFORM}.txt"
+  artifacts:
+    name: "frugaleda-installer-${PLATFORM}"
+    expire_in: 1 day
+    paths:
+      - dist/

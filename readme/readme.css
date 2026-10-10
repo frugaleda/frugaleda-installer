@@ -1,0 +1,55 @@
+/*
+ * Style of README.html (built from README.md by ci/scripts/build-readme-html.sh).
+ * Colours and fonts follow the FrugalEDA diagrams (assets/frugaleda-design-flow.svg).
+ *
+ * Copyright (C) 2025-2026 SEFIRA.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+:root {
+    --text: #1A202C;
+    --muted: #4A5568;
+    --link: #1E4E8C;
+    --rule: #CBD5E0;
+    --code-bg: #EDF2F7;
+    --head-bg: #E8F5EC;
+    --accent: #2F855A;
+    --page: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --text: #E2E8F0;
+        --muted: #A0AEC0;
+        --link: #90CDF4;
+        --rule: #4A5568;
+        --code-bg: #2D3748;
+        --head-bg: #22543D;
+        --accent: #68D391;
+        --page: #1A202C;
+    }
+    img { background: #FFFFFF; border-radius: 6px; }
+}
+html { background: var(--page); }
+body {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--text);
+    background: var(--page);
+}
+h1 { font-size: 30px; margin: 8px 0 12px; }
+h2 { font-size: 22px; margin: 36px 0 10px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
+a { color: var(--link); }
+hr { border: 0; border-top: 1px solid var(--rule); margin: 28px 0; }
+img { max-width: 100%; height: auto; display: block; margin: 12px auto; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 15px; }
+th, td { border: 1px solid var(--rule); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--head-bg); }
+code, pre { font-family: Menlo, "DejaVu Sans Mono", Consolas, monospace; font-size: 14px; }
+code { background: var(--code-bg); padding: 1px 4px; border-radius: 3px; }
+pre { background: var(--code-bg); padding: 10px 14px; border-radius: 6px; overflow-x: auto; }
+pre code { padding: 0; background: none; }
+blockquote { margin: 12px 0; padding: 6px 14px; border-left: 4px solid var(--accent); color: var(--muted); }
+header#title-block-header { display: none; }

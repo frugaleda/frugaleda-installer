@@ -1,0 +1,97 @@
+# FrugalEDA installer CI/CD — Windows x64
+#
+# Staging (ci/scripts/stage-payload.sh) reuses the shared bash scripts via
+# Git-Bash from PortableGit (pinned in ci/components.yml, fetched by
+# before_script: the runner's own git has none) Only the build step is native
+# PowerShell (ci/scripts/build-qtifw.ps1).
+#
+# QtIFW is fetched via aqtinstall, same as build-qtifw.sh on macOS/Linux.
+#
+# Copyright (C) 2025-2026 SEFIRA.
+# SPDX-License-Identifier: Apache-2.0
+# Developed by the FrugalEDA team at SEFIRA
+
+.windows-x64-installer-base:
+  tags:
+    - saas-windows-medium-amd64
+  variables:
+    PLATFORM: "windows-x64"
+  before_script:
+    - |
+      # bash + Unix tools for the shared bash scripts: PortableGit, pinned in
+      # ci/components.yml and verified. The runner's own git has no Git-Bash.
+      $ProgressPreference = "SilentlyContinue"; [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+      $pgDir = "$PWD\.tools\PortableGit"; $pgSfx = "$PWD\.tools\PortableGit.7z.exe"
+      New-Item -ItemType Directory -Force -Path "$PWD\.tools" | Out-Null
+      Invoke-WebRequest -UseBasicParsing -Uri $env:PORTABLEGIT_URL -OutFile $pgSfx
+      $pgHash = (Get-FileHash $pgSfx -Algorithm SHA256).Hash.ToLower()
+      if ($pgHash -ne $env:PORTABLEGIT_SHA256) { Write-Error "PortableGit checksum mismatch: $pgHash (expected $($env:PORTABLEGIT_SHA256))"; exit 1 }
+      & 7z x -y -bso0 -bsp0 "-o$pgDir" $pgSfx
+      if ($LASTEXITCODE -ne 0) { Write-Error "PortableGit extraction failed (7z exit $LASTEXITCODE)"; exit 1 }
+      if (-not (Test-Path "$pgDir\bin\bash.exe")) { Write-Error "bash.exe missing from PortableGit ($pgDir\bin)"; exit 1 }
+      $env:PATH = "$pgDir\bin;$pgDir\usr\bin;$pgDir\ucrt64\bin;$env:PATH"
+      Write-Host "bash: $((Get-Command bash).Source)"
+      bash -c 'command -v bash find sort sed awk tar sha256sum unzip curl && find --version'
+      if ($LASTEXITCODE -ne 0) { Write-Error "Git-Bash tools check failed (GNU find expected, not Windows find.exe)"; exit 1 }
+    - |
+      # Version (mirrors ci/scripts/ci-version.sh) - exported for the
+      # PowerShell build step and the bash ci-upload.sh calls below.
+      $configXml = Get-Content "config\config.xml" -Raw
+      if ($configXml -notmatch '<Version>\s*([0-9]+(\.[0-9]+)+)\s*</Version>') {
+        Write-Error "<Version> not found in config/config.xml"; exit 1
+      }
+      $baseVersion = $matches[1]
+      if ($env:CI_COMMIT_TAG) {
+        $normalized = $env:CI_COMMIT_TAG -replace '^v([0-9]+\.[0-9]+(\.[0-9]+)?).*', '$1'
+        if ($normalized -ne $baseVersion) {
+          Write-Error "git tag '$($env:CI_COMMIT_TAG)' (base '$normalized') does not match <Version>$baseVersion</Version> in config/config.xml"
+          exit 1
+        }
+      }
+      $env:VERSION_ONLY = "v$baseVersion"
+      Write-Host "FrugalEDA installer version: $($env:VERSION_ONLY)"
+    - |
+      python -m pip install "aqtinstall>=3.2,<3.3" -q
+      Set-Content -Path "aqt-settings.ini" -Encoding ascii -Value "[mirrors]`nblacklist=`n    https://qt.mirror.constant.com`n    https://mirrors.ocf.berkeley.edu`n    https://mirrors.dotsrc.org"
+      function Invoke-Aqt {
+        param([string[]]$AqtArgs)
+        for ($i = 1; $i -le 3; $i++) {
+          & aqt -c aqt-settings.ini @AqtArgs -E 7z
+          if ($LASTEXITCODE -eq 0) { return }
+          Write-Host "aqt $($AqtArgs -join ' ') failed (attempt $i/3); retrying in 15s..."
+          Start-Sleep -Seconds 15
+        }
+        Write-Error "aqt $($AqtArgs -join ' ') failed after 3 attempts"; exit 1
+      }
+      Invoke-Aqt @("install-tool", "windows", "desktop", "tools_ifw")
+      $IfwDir = Get-ChildItem "Tools" -Directory -Filter "QtInstallerFramework*" | Select-Object -First 1
+      if (-not $IfwDir) { Write-Error "QtInstallerFramework tool dir not found under Tools\"; exit 1 }
+      $bc = Get-ChildItem -Path $IfwDir.FullName -Recurse -File -Filter "binarycreator.exe" | Select-Object -First 1
+      if (-not $bc) {
+        Write-Error "binarycreator.exe not found anywhere under $($IfwDir.FullName)"
+        Get-ChildItem -Recurse $IfwDir.FullName | Select-Object FullName
+        exit 1
+      }
+      $env:PATH = "$($bc.DirectoryName);$env:PATH"
+      Write-Host "binarycreator: $($bc.FullName)"   # this build has no --version (prints usage, exits 1)
+
+build:installer:windows-x64:
+  extends: .windows-x64-installer-base
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /-release$/'
+      when: on_success
+    - if: '$CI_COMMIT_TAG =~ /-windows-x64$/'
+      when: on_success
+    - when: never
+  script:
+    - bash ci/scripts/stage-payload.sh --platform windows-x64
+    - .\ci\scripts\build-qtifw.ps1 -Platform windows-x64
+    - bash ci/scripts/ci-upload.sh "$env:PACKAGE_REGISTRY_INSTALLER_NAME" "$env:VERSION_ONLY" "frugaleda-installer-$($env:VERSION_ONLY)-windows-x64.exe" "dist\frugaleda-installer-$($env:VERSION_ONLY)-windows-x64.exe"
+    - bash ci/scripts/ci-upload.sh "$env:PACKAGE_REGISTRY_INSTALLER_NAME" "$env:VERSION_ONLY" "checksums-windows-x64.txt" "dist\checksums-windows-x64.txt"
+    - bash ci/scripts/ci-upload.sh "$env:PACKAGE_REGISTRY_INSTALLER_NAME" "$env:VERSION_ONLY" "bom-windows-x64.txt" "dist\bom-windows-x64.txt"
+  artifacts:
+    name: "frugaleda-installer-windows-x64"
+    expire_in: 1 day
+    paths:
+      - dist/

@@ -1,13 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Rendered from package.xml.in by ci/scripts/render-meta.sh - do not edit package.xml.
+     The component name is the folder name (packages/<name>/meta), as QtIFW requires. -->
 <Package>
-    <Name>librepcb</Name>
-    <DisplayName>LibrePCB</DisplayName>
-    <Description>Installs LibrePCB.</Description>
-    <Version>1.3.0</Version>
-    <ReleaseDate>2025-03-24</ReleaseDate>
-    <Licenses>
-		<License name="LibrePCB License" file="license-librePCB.txt"/>
-    </Licenses>
+    <DisplayName>LibrePCB 2.1.1</DisplayName>
+    <Description>Installs LibrePCB 2.1.1, the schematic and PCB editor used to draw the circuits (official binaries from librepcb.org).</Description>
+    <Version>2.1.1</Version>
+    <ReleaseDate>2026-10-10</ReleaseDate>
     <Default>true</Default>
     <Script>installscript.qs</Script>
     <SortingPriority>90</SortingPriority>
+    <Licenses>
+        <License name="LibrePCB licence (GPL v3)" file="license-librepcb-gplv3.txt"/>
+    </Licenses>
 </Package>

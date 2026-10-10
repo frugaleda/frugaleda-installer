@@ -1,0 +1,44 @@
+/*
+ * Component "simulators" - JSIM + JoSIM binaries in <FrugalEDA>/simulators/.
+ *
+ * The archive is extracted by the default operations (data/simulators/...).
+ * This script publishes the binary paths AND their versions in FrugalEDA.ini
+ * so that L2SPICE and JOINUS-D can find them without any manual setting, and
+ * (JOINUS-D, later — design §9.4) detect a version mismatch against their own
+ * embedded copy:
+ *     [simulators]
+ *     jsim=<FrugalEDA>/simulators/JSIM/jsim_n
+ *     josim=<FrugalEDA>/simulators/JoSIM/josim-cli
+ *     jsim_version=@JSIM_VERSION@
+ *     josim_version=@JOSIM_VERSION@
+ *
+ * Rendered from installscript.qs.in by ci/scripts/render-meta.sh - do not
+ * edit installscript.qs, and remember package.xml(.in) must declare
+ * <Script>installscript.qs</Script> or this whole script is silently ignored.
+ *
+ * Copyright (C) 2025-2026 SEFIRA.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+function Component() {}
+
+// Named per-component: QtIFW evaluates all component scripts in one shared JS
+// engine, so a plain "iniSet" here collided with other components' same-named,
+// differently-signed helpers (core: 2 args, superlibre: 3 args) — whichever
+// loaded last silently won, and calling it with the wrong arity here dropped
+// these two Settings operations without any visible error.
+function simulatorsIniSet(key, value) {
+    component.addOperation("Settings",
+        "path=" + installer.value("frugaleda.configFile"),
+        "method=set", "key=" + key, "value=" + value);
+}
+
+Component.prototype.createOperations = function () {
+    component.createOperations();
+    var root = installer.value("TargetDir").replace(/\\/g, "/");
+    var exe = (systemInfo.kernelType === "winnt") ? ".exe" : "";
+    simulatorsIniSet("simulators/jsim", root + "/simulators/JSIM/jsim_n" + exe);
+    simulatorsIniSet("simulators/josim", root + "/simulators/JoSIM/josim-cli" + exe);
+    simulatorsIniSet("simulators/jsim_version", "@JSIM_VERSION@");
+    simulatorsIniSet("simulators/josim_version", "@JOSIM_VERSION@");
+};

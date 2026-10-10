@@ -1,0 +1,111 @@
+/*
+ * Component "superlibre" - SuperLibre library for LibrePCB.
+ *
+ * Uses the LibrePCB workspace detection published by config/controller.qs
+ * (librepcb.workspaceCase / librepcb.workspacePath / librepcb.configFile):
+ *
+ *   WS_EXISTS       workspace found            -> install the library into it
+ *   WS_CONFIG_ONLY  LibrePCB.ini found, no ws  -> create the workspace at the
+ *                                                recorded path, then install
+ *   WS_NONE         nothing found              -> create ~/LibrePCB-Workspace,
+ *                                                write LibrePCB.ini, install
+ *
+ * The library archive (data/<Name>.lplib/) is extracted ONCE, into
+ *   <FrugalEDA>/library/<Name>.lplib                (reference copy)
+ * and then COPIED (Execute, sequential phase) into
+ *   <workspace>/data/libraries/local/<Name>.lplib   (the one LibrePCB uses)
+ * QtIFW runs all Extract operations concurrently: extracting the same embedded
+ * archive twice corrupts the reads ("Damaged 7-Zip archive"), hence the copy.
+ * An existing <Name>.lplib in the workspace (older or newer) is REPLACED by the
+ * installed version. On uninstall the reference copy is removed (Extract undo)
+ * but the workspace copy is KEPT: it belongs to the user's LibrePCB workspace
+ * (the finished page tells where it is). Workspace folders created here are
+ * removed on uninstall only if still empty.
+ *
+ * Workspace layout written (LibrePCB 2.x, see design doc §7.4):
+ *   <ws>/.librepcb-workspace = "0.1", <ws>/data/.librepcb-data = <LIBREPCB_DATA_VERSION>,
+ *   <ws>/data/libraries/local/, <ws>/projects/
+ *
+ * Copyright (C) 2025-2026 SEFIRA.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+var WS_EXISTS = "1";
+var WS_CONFIG_ONLY = "2";
+var WS_NONE = "3";
+var LIBREPCB_DATA_VERSION = "@LIBREPCB_DATA_VERSION@";   // this file is rendered from installscript.qs.in by ci/scripts/render-meta.sh
+
+function Component() {}
+
+// Named per-component (see core/installscript.qs.in): a plain "iniSet" would
+// collide with other components' same-named, differently-signed helpers in
+// QtIFW's shared script engine.
+function superlibreIniSet(file, key, value) {
+    component.addOperation("Settings", "path=" + file, "method=set", "key=" + key, "value=" + value);
+}
+
+// Write a small text file (marker files of the LibrePCB workspace).
+function writeTextFile(path, content, errorMessage) {
+    if (systemInfo.kernelType === "winnt") {
+        var ps = "Set-Content -Path '" + path.replace(/'/g, "''") + "' -Value '" + content + "' -NoNewline -Encoding ascii";
+        component.addOperation("Execute", "powershell.exe", "-NoProfile", "-Command", ps, "errormessage=" + errorMessage);
+    } else {
+        component.addOperation("Execute", "sh", "-c", "printf '%s\\n' \"" + content + "\" > \"" + path + "\"", "errormessage=" + errorMessage);
+    }
+}
+
+Component.prototype.createOperations = function () {
+    component.createOperations();
+
+    var wsCase = installer.value("librepcb.workspaceCase");
+    var ws = installer.value("librepcb.workspacePath");
+    if (!ws || ws === "") return;
+
+    if (wsCase === WS_NONE) {
+        // Register the new workspace exactly as LibrePCB would (QSettings INI).
+        superlibreIniSet(installer.value("librepcb.configFile"), "workspaces/most_recently_used", ws);
+    }
+    if (wsCase === WS_NONE || wsCase === WS_CONFIG_ONLY) {
+        component.addOperation("Mkdir", ws + "/data/libraries/local");
+        component.addOperation("Mkdir", ws + "/projects");
+        writeTextFile(ws + "/.librepcb-workspace", "0.1", "Failed to create the LibrePCB workspace marker file.");
+        writeTextFile(ws + "/data/.librepcb-data", LIBREPCB_DATA_VERSION, "Failed to create the LibrePCB data marker file.");
+    }
+};
+
+Component.prototype.createOperationsForArchive = function (archive) {
+    var root = installer.value("TargetDir");
+    var ws = installer.value("librepcb.workspacePath");
+    var refDest = root + "/library";
+    var lib = "@SUPERLIBRE_FOLDER@";
+    installer.setValue("superlibre.referenceDest", refDest);
+    component.addOperation("Extract", archive, refDest);
+
+    if (ws && ws !== "") {
+        var wsDest = ws + "/data/libraries/local";
+        installer.setValue("superlibre.workspaceDest", wsDest);
+        copyDirectory(refDest + "/" + lib, wsDest, lib);
+        superlibreIniSet(installer.value("frugaleda.configFile"), "librepcb/workspace", ws.replace(/\\/g, "/"));
+        superlibreIniSet(installer.value("frugaleda.configFile"), "librepcb/library", wsDest.replace(/\\/g, "/") + "/" + lib);
+    } else {
+        installer.setValue("superlibre.workspaceDest", "");
+    }
+};
+
+// Copy <src> (a directory) into <destDir>/<name>, replacing any existing one.
+// Deliberately NO undo: the copy stays in the user's workspace on uninstall.
+function copyDirectory(src, destDir, name) {
+    var dest = destDir + "/" + name;
+    if (systemInfo.kernelType === "winnt") {
+        var q = function (p) { return "'" + p.replace(/\//g, "\\").replace(/'/g, "''") + "'"; };
+        component.addOperation("Execute", "powershell.exe", "-NoProfile", "-Command",
+            "New-Item -ItemType Directory -Force -Path " + q(destDir) + " | Out-Null; " +
+            "Remove-Item -Recurse -Force -ErrorAction SilentlyContinue " + q(dest) + "; " +
+            "Copy-Item -Recurse -Force " + q(src) + " " + q(dest),
+            "errormessage=Failed to copy the SuperLibre library into the LibrePCB workspace.");
+    } else {
+        component.addOperation("Execute", "sh", "-c",
+            "mkdir -p \"" + destDir + "\" && rm -rf \"" + dest + "\" && cp -R \"" + src + "\" \"" + dest + "\"",
+            "errormessage=Failed to copy the SuperLibre library into the LibrePCB workspace.");
+    }
+}
